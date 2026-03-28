@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+
+{% block content %}
+<section class="section about-section">
+    <h1 class="page-title">About TripReal</h1>
+
+    <div class="about-content">
+        <div class="about-block">
+            <h2>The Problem</h2>
+            <p>When people plan travel, they usually only look at flight prices. But the real cost of a trip includes hotel, food, local transport, and currency exchange impact. Many travelers — especially students and budget travelers — choose a destination based on flight price alone, then realize the actual living costs are much higher than expected.</p>
+        </div>
+
+        <div class="about-block">
+            <h2>Our Solution</h2>
+            <p>TripReal shows the <strong>complete cost picture</strong> for {{ total_cities }} destinations. We break down every trip into flight + hotel + food + transport, convert everything to USD, and let you compare cities side by side. No hidden costs, no surprises.</p>
+        </div>
+
+        <div class="about-block">
+            <h2>Data Sources</h2>
+            <div class="data-sources">
+                <div class="source-item">
+                    <h3>City Benchmarks</h3>
+                    <p>Average costs compiled from Numbeo.com and travel research sites (March 2025). Covers flight, hotel per night, food per day, and local transport per day in USD.</p>
+                </div>
+                <div class="source-item">
+                    <h3>Exchange Rates</h3>
+                    <p>Live rates from open.er-api.com (free API, no key required). Fallback to March 2025 averages if the API is unavailable.</p>
+                </div>
+                <div class="source-item">
+                    <h3>Traveler Submissions</h3>
+                    <p>{{ total_submissions }} cost reports from travelers. Anyone can contribute their actual spending via the Submit page. User averages are shown alongside benchmarks for transparency.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="about-block">
+            <h2>Methodology</h2>
+            <ul class="method-list">
+                <li>All costs standardized to USD for fair comparison</li>
+                <li>Default trip length: 7 nights (adjustable in the comparison tool)</li>
+                <li>Total = flight (one-time) + hotel x nights + food x days + transport x days</li>
+                <li>User submissions averaged per city and shown alongside published benchmarks</li>
+                <li>Exchange rates applied at display time, never stored in converted form</li>
+            </ul>
+        </div>
+
+        <div class="about-block">
+            <h2>Academic Context</h2>
+            <p>This project was built as a capstone project demonstrating skills in data collection, analysis, and full-stack web development. The exploratory data analysis (EDA) phase produced 7 visualizations and identified key insights about travel cost patterns across cities.</p>
+        </div>
+
+        <div class="about-stats">
+            <div class="stat-box">
+                <span class="stat-number">{{ total_cities }}</span>
+                <span class="stat-label">Cities</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-number">5</span>
+                <span class="stat-label">Regions</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-number">{{ total_routes }}</span>
+                <span class="stat-label">Flight Routes</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-number">{{ total_transport }}</span>
+                <span class="stat-label">Transport Options</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-number">{{ total_submissions }}</span>
+                <span class="stat-label">Traveler Reports</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-number">4</span>
+                <span class="stat-label">Cost Categories</span>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

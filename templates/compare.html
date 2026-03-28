@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Compare Cities{% endblock %}
+
+{% block content %}
+<section class="section">
+    <h1 class="page-title">Compare Travel Costs</h1>
+    <p class="section-subtitle">Select where you're flying from, pick destinations, and see the full picture</p>
+
+    <div class="compare-controls">
+        <form id="compareForm" action="{{ url_for('compare') }}" method="get">
+            <div class="origin-row">
+                <div class="origin-group">
+                    <label for="origin" class="control-label">&#9992; Flying from</label>
+                    <select name="origin" id="origin" class="input">
+                        <option value="">Any / Global average</option>
+                        {% for oc in origin_cities %}
+                        <option value="{{ oc }}" {% if origin == oc %}selected{% endif %}>{{ oc }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="days-group">
+                    <label for="days" class="control-label">How many nights?</label>
+                    <div class="days-control">
+                        <input type="number" id="days" name="days" value="{{ days }}" min="1" max="30" class="input input-days">
+                        <span class="days-label">nights</span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Update</button>
+            </div>
+
+            <div class="region-filter-row">
+                <span class="filter-label">Regions:</span>
+                {% for region_name, region_cities in regions %}
+                <label class="region-filter-pill">
+                    <input type="checkbox" class="region-filter-checkbox" data-region="{{ region_name }}" checked>
+                    {{ region_name }}
+                </label>
+                {% endfor %}
+            </div>
+
+            <div class="city-pills-header">
+                <span class="filter-label">Destinations:</span>
+                <button type="button" class="btn-link" id="selectAll">Select all</button>
+                <button type="button" class="btn-link" id="clearAll">Clear all</button>
+            </div>
+            <div class="city-pills">
+                {% for city in cities %}
+                {% if city.city != origin %}
+                <label class="pill {% if not selected or city.city in selected %}active{% endif %}" data-region="{{ city.region }}">
+                    <input type="checkbox" name="cities" value="{{ city.city }}"
+                           {% if not selected or city.city in selected %}checked{% endif %}>
+                    {{ city.city }}
+                </label>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </form>
+    </div>
+
+    {% if origin %}
+    <p class="origin-note">&#9992; Flight prices shown from <strong>{{ origin }}</strong>. <a href="{{ url_for('compare', days=days) }}">Clear origin</a></p>
+    {% endif %}
+
+    {% if display %}
+    <div class="summary-strip">
+        {% if cheapest %}
+        <div class="summary-card budget">
+            <span class="summary-label">Cheapest</span>
+            <span class="summary-city">{{ cheapest.city }}</span>
+            <span class="summary-value">${{ '{:,}'.format(cheapest.total|int) }}</span>
+        </div>
+        {% endif %}
+        {% if most_expensive %}
+        <div class="summary-card expensive">
+            <span class="summary-label">Most Expensive</span>
+            <span class="summary-city">{{ most_expensive.city }}</span>
+            <span class="summary-value">${{ '{:,}'.format(most_expensive.total|int) }}</span>
+        </div>
+        {% endif %}
+        {% if savings > 0 %}
+        <div class="summary-card savings">
+            <span class="summary-label">You Save</span>
+            <span class="summary-value savings-value">${{ '{:,}'.format(savings|int) }}</span>
+            <span class="summary-detail">choosing {{ cheapest.city }} over {{ most_expensive.city }}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="chart-container">
+        <canvas id="compareChart"></canvas>
+    </div>
+
+    <div class="compare-table-wrapper">
+        <table class="compare-table">
+            <thead>
+                <tr>
+                    <th>City</th>
+                    <th>Safety</th>
+                    <th>Flight</th>
+                    <th>Hotel ({{ days }}n)</th>
+                    <th>Food ({{ days }}d)</th>
+                    <th>Transport ({{ days }}d)</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in display %}
+                <tr>
+                    <td class="city-name-cell">
+                        <a href="{{ url_for('city_detail', city_name=c.city, origin=origin) }}">{{ c.city }}</a>
+                        <span class="table-region">{{ c.region }}</span>
+                    </td>
+                    <td>
+                        {% if c.safety_index %}
+                        <span class="safety-badge-sm {% if c.safety_index >= 70 %}safety-good{% elif c.safety_index >= 45 %}safety-moderate{% else %}safety-low{% endif %}">{{ c.safety_index|int }}</span>
+                        {% endif %}
+                    </td>
+                    <td>${{ c.flight_price|int }}</td>
+                    <td>${{ c.hotel_total|int }}</td>
+                    <td>${{ c.food_total|int }}</td>
+                    <td>${{ c.transport_total|int }}</td>
+                    <td class="total-cell">${{ '{:,}'.format(c.total|int) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty-state">Select at least one city to compare.</p>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const compareData = {{ display|tojson }};
+</script>
+{% endblock %}

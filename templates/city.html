@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}{{ city.city }}{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="city-header">
+        <h1 class="page-title">{{ city.city }}</h1>
+        <p class="city-meta">{{ city.country }} &middot; {{ city.region }} &middot; {{ city.currency }} &middot; 1 USD = {{ city.rate_per_usd }} {{ city.currency }}</p>
+    </div>
+
+    <!-- Origin selector for flight price -->
+    <div class="flight-origin-bar">
+        <form action="{{ url_for('city_detail', city_name=city.city) }}" method="get" class="origin-form">
+            <label>&#9992; Where are you flying from?</label>
+            <select name="origin" class="input" onchange="this.form.submit()">
+                <option value="">Global average</option>
+                {% for oc in origin_cities %}
+                {% if oc != city.city %}
+                <option value="{{ oc }}" {% if origin == oc %}selected{% endif %}>{{ oc }}</option>
+                {% endif %}
+                {% endfor %}
+            </select>
+        </form>
+        {% if city.flight_origin %}
+        <span class="flight-origin-note">Flight from {{ city.flight_origin }}: <strong>${{ city.flight_price|int }}</strong></span>
+        {% endif %}
+    </div>
+
+    <div class="city-detail-layout">
+        <div class="cost-breakdown-card">
+            <h2 class="card-title">7-Night Cost Breakdown</h2>
+
+            <div class="cost-row flight-row">
+                <span class="cost-icon">&#9992;</span>
+                <span class="cost-category">Flight</span>
+                <span class="cost-detail">
+                    {% if city.flight_origin %}from {{ city.flight_origin }}{% else %}avg. round trip{% endif %}
+                </span>
+                <span class="cost-amount">${{ city.flight_price|int }}</span>
+            </div>
+
+            <div class="cost-row hotel-row">
+                <span class="cost-icon">&#127968;</span>
+                <span class="cost-category">Hotel</span>
+                <span class="cost-detail">${{ city.avg_hotel_per_night_usd|int }}/night x 7</span>
+                <span class="cost-amount">${{ city.hotel_total_7|int }}</span>
+            </div>
+
+            <div class="cost-row food-row">
+                <span class="cost-icon">&#127860;</span>
+                <span class="cost-category">Food</span>
+                <span class="cost-detail">${{ city.avg_food_per_day_usd|int }}/day x 7</span>
+                <span class="cost-amount">${{ city.food_total_7|int }}</span>
+            </div>
+
+            <div class="cost-row transport-row">
+                <span class="cost-icon">&#128652;</span>
+                <span class="cost-category">Transport</span>
+                <span class="cost-detail">${{ city.avg_transport_per_day_usd|int }}/day x 7</span>
+                <span class="cost-amount">${{ city.transport_total_7|int }}</span>
+            </div>
+
+            <div class="cost-total-row">
+                <span class="total-text">Total (7 nights)</span>
+                <span class="total-amount">${{ '{:,}'.format(city.total_7|int) }}</span>
+            </div>
+
+            <p class="local-currency-note">
+                In local currency: {{ '{:,}'.format((city.total_7 * city.rate_per_usd)|round|int) }} {{ city.currency }}
+            </p>
+        </div>
+
+        <div class="city-chart-card">
+            <h2 class="card-title">Cost Breakdown</h2>
+            <canvas id="doughnutChart"></canvas>
+        </div>
+    </div>
+
+    <!-- City Intelligence: Safety & Quality Indices -->
+    {% if indices %}
+    <div class="indices-card">
+        <h2 class="card-title">City Intelligence</h2>
+        <p class="indices-subtitle">Key indices for {{ city.city }} (0-100 scale, sourced from Numbeo-style data)</p>
+
+        <div class="indices-grid">
+            <div class="index-item">
+                <div class="index-header">
+                    <span class="index-name">Safety</span>
+                    <span class="index-value {% if indices.safety_index >= 70 %}index-good{% elif indices.safety_index >= 45 %}index-moderate{% else %}index-bad{% endif %}">{{ indices.safety_index|int }}/100</span>
+                </div>
+                <div class="index-bar-bg"><div class="index-bar index-bar-safety" style="width: {{ indices.safety_index }}%"></div></div>
+                <span class="index-label">{% if indices.safety_index >= 70 %}Low risk{% elif indices.safety_index >= 45 %}Moderate{% else %}Exercise caution{% endif %}</span>
+            </div>
+
+            <div class="index-item">
+                <div class="index-header">
+                    <span class="index-name">Crime</span>
+                    <span class="index-value {% if indices.crime_index <= 30 %}index-good{% elif indices.crime_index <= 55 %}index-moderate{% else %}index-bad{% endif %}">{{ indices.crime_index|int }}/100</span>
+                </div>
+                <div class="index-bar-bg"><div class="index-bar index-bar-crime" style="width: {{ indices.crime_index }}%"></div></div>
+                <span class="index-label">{% if indices.crime_index <= 30 %}Low crime{% elif indices.crime_index <= 55 %}Moderate{% else %}High crime{% endif %}</span>
+            </div>
+
+            <div class="index-item">
+                <div class="index-header">
+                    <span class="index-name">Pollution</span>
+                    <span class="index-value {% if indices.pollution_index <= 35 %}index-good{% elif indices.pollution_index <= 60 %}index-moderate{% else %}index-bad{% endif %}">{{ indices.pollution_index|int }}/100</span>
+                </div>
+                <div class="index-bar-bg"><div class="index-bar index-bar-pollution" style="width: {{ indices.pollution_index }}%"></div></div>
+                <span class="index-label">{% if indices.pollution_index <= 35 %}Clean air{% elif indices.pollution_index <= 60 %}Moderate{% else %}High pollution{% endif %}</span>
+            </div>
+
+            <div class="index-item">
+                <div class="index-header">
+                    <span class="index-name">Traffic</span>
+                    <span class="index-value {% if indices.traffic_index <= 45 %}index-good{% elif indices.traffic_index <= 65 %}index-moderate{% else %}index-bad{% endif %}">{{ indices.traffic_index|int }}/100</span>
+                </div>
+                <div class="index-bar-bg"><div class="index-bar index-bar-traffic" style="width: {{ indices.traffic_index }}%"></div></div>
+                <span class="index-label">{% if indices.traffic_index <= 45 %}Light traffic{% elif indices.traffic_index <= 65 %}Moderate{% else %}Heavy congestion{% endif %}</span>
+            </div>
+
+            <div class="index-item">
+                <div class="index-header">
+                    <span class="index-name">Cost of Living</span>
+                    <span class="index-value {% if indices.cost_of_living_index <= 40 %}index-good{% elif indices.cost_of_living_index <= 70 %}index-moderate{% else %}index-bad{% endif %}">{{ indices.cost_of_living_index|int }}/100</span>
+                </div>
+                <div class="index-bar-bg"><div class="index-bar index-bar-cost" style="width: {{ indices.cost_of_living_index }}%"></div></div>
+                <span class="index-label">{% if indices.cost_of_living_index <= 40 %}Very affordable{% elif indices.cost_of_living_index <= 70 %}Moderate{% else %}Expensive{% endif %}</span>
+            </div>
+
+            <div class="index-item">
+                <div class="index-header">
+                    <span class="index-name">Healthcare</span>
+                    <span class="index-value {% if indices.healthcare_index >= 70 %}index-good{% elif indices.healthcare_index >= 45 %}index-moderate{% else %}index-bad{% endif %}">{{ indices.healthcare_index|int }}/100</span>
+                </div>
+                <div class="index-bar-bg"><div class="index-bar index-bar-health" style="width: {{ indices.healthcare_index }}%"></div></div>
+                <span class="index-label">{% if indices.healthcare_index >= 70 %}Good quality{% elif indices.healthcare_index >= 45 %}Adequate{% else %}Limited{% endif %}</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Taxi Fares -->
+    {% if taxi_fares %}
+    <div class="taxi-card">
+        <h2 class="card-title">&#128661; Taxi Fares</h2>
+        <div class="taxi-grid">
+            <div class="taxi-item">
+                <span class="taxi-label">Flag Drop</span>
+                <span class="taxi-price">${{ '%.2f'|format(taxi_fares.start_fare_usd) }}</span>
+            </div>
+            <div class="taxi-item">
+                <span class="taxi-label">Per Kilometer</span>
+                <span class="taxi-price">${{ '%.2f'|format(taxi_fares.per_km_usd) }}</span>
+            </div>
+            <div class="taxi-item">
+                <span class="taxi-label">Waiting (per hour)</span>
+                <span class="taxi-price">${{ '%.2f'|format(taxi_fares.per_hour_waiting_usd) }}</span>
+            </div>
+            <div class="taxi-item highlight">
+                <span class="taxi-label">Airport to City Center</span>
+                <span class="taxi-price">${{ '%.2f'|format(taxi_fares.airport_to_center_usd) }}</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Transport Details Section -->
+    {% if transport_details %}
+    <div class="transport-details-card">
+        <h2 class="card-title">&#128652; Getting Around {{ city.city }}</h2>
+        <p class="transport-subtitle">Local transport options with typical prices</p>
+
+        <div class="transport-grid">
+            {% for t in transport_details %}
+            <div class="transport-item">
+                <div class="transport-header">
+                    <span class="transport-name">{{ t.transport_type }}</span>
+                    <span class="transport-price">${{ '%.2f'|format(t.price_usd) }} <small>{{ t.price_unit }}</small></span>
+                </div>
+                <p class="transport-desc">{{ t.description }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const cityData = {
+    flight: {{ city.flight_price }},
+    hotel: {{ city.avg_hotel_per_night_usd }},
+    food: {{ city.avg_food_per_day_usd }},
+    transport: {{ city.avg_transport_per_day_usd }},
+    currency: "{{ city.currency }}",
+    rate: {{ city.rate_per_usd }}
+};
+</script>
+{% endblock %}

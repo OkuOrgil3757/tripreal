@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}TripReal{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1 class="hero-title">What does a trip <em>really</em> cost?</h1>
+    <p class="hero-subtitle">Compare the true daily costs of {{ cities|length }} destinations across 5 regions. Flight, hotel, food, transport — all in one view.</p>
+
+    <form class="quick-compare" id="tripSearchForm">
+        <div class="quick-compare-fields">
+            <select id="searchOrigin" class="input">
+                <option value="" disabled selected>Where are you flying from?</option>
+                {% for city in cities %}
+                <option value="{{ city.city }}">{{ city.city }}, {{ city.country }}</option>
+                {% endfor %}
+            </select>
+            <span class="quick-compare-arrow">&#10132;</span>
+            <select id="searchDest" class="input" required>
+                <option value="" disabled selected>Where to?</option>
+                {% for city in cities %}
+                <option value="{{ city.city }}">{{ city.city }}, {{ city.country }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" id="searchDays" value="7" min="1" max="30" class="input input-days" placeholder="Days">
+            <span class="days-hint">nights</span>
+            <button type="submit" class="btn btn-primary">See Trip Costs</button>
+        </div>
+        <p class="quick-compare-hint">Or <a href="{{ url_for('compare') }}">compare multiple cities</a></p>
+    </form>
+</section>
+
+<section class="section">
+    <h2 class="section-title">Explore Destinations</h2>
+    <p class="section-subtitle">Click a city to see detailed costs including local transport options</p>
+
+    <div class="region-tabs">
+        <button class="region-tab active" data-region="all">All</button>
+        {% for region_name, region_cities in regions %}
+        <button class="region-tab" data-region="{{ region_name }}">{{ region_name }} <span class="region-count">{{ region_cities|length }}</span></button>
+        {% endfor %}
+    </div>
+
+    {% for region_name, region_cities in regions %}
+    <div class="region-section" data-region="{{ region_name }}">
+        <h3 class="region-title">{{ region_name }}</h3>
+        <div class="city-grid">
+            {% for city in region_cities|sort(attribute='total_7') %}
+            <a href="{{ url_for('city_detail', city_name=city.city) }}" class="city-card">
+                <div class="city-card-header">
+                    <div class="city-card-title-row">
+                        <h3 class="city-card-name">{{ city.city }}</h3>
+                        <span class="safety-badge {% if city.safety_index >= 70 %}safety-good{% elif city.safety_index >= 45 %}safety-moderate{% else %}safety-low{% endif %}">{{ city.safety_index|int }}</span>
+                    </div>
+                    <span class="city-card-country">{{ city.country }}</span>
+                </div>
+                <div class="city-card-costs">
+                    <div class="city-card-row">
+                        <span class="cost-label">Hotel/night</span>
+                        <span class="cost-value">${{ city.avg_hotel_per_night_usd|int }}</span>
+                    </div>
+                    <div class="city-card-row">
+                        <span class="cost-label">Food/day</span>
+                        <span class="cost-value">${{ city.avg_food_per_day_usd|int }}</span>
+                    </div>
+                    <div class="city-card-row">
+                        <span class="cost-label">Transport/day</span>
+                        <span class="cost-value">${{ city.avg_transport_per_day_usd|int }}</span>
+                    </div>
+                </div>
+                <div class="city-card-total {% if city.total_7 < 1500 %}budget{% elif city.total_7 < 2200 %}midrange{% else %}expensive{% endif %}">
+                    <span class="total-label">7-night estimate</span>
+                    <span class="total-value">${{ '{:,}'.format(city.total_7|int) }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('tripSearchForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const origin = document.getElementById('searchOrigin').value;
+    const dest = document.getElementById('searchDest').value;
+    const days = document.getElementById('searchDays').value;
+    if (!dest) return;
+    let url = '/city/' + encodeURIComponent(dest) + '?days=' + days;
+    if (origin) url += '&origin=' + encodeURIComponent(origin);
+    window.location.href = url;
+});
+</script>
+{% endblock %}
