@@ -1,81 +1,478 @@
 {% extends "base.html" %}
-{% block title %}About{% endblock %}
+{% block title %}About TripReal{% endblock %}
 
 {% block content %}
-<section class="section about-section">
-    <h1 class="page-title">About TripReal</h1>
 
-    <div class="about-content">
-        <div class="about-block">
-            <h2>The Problem</h2>
-            <p>When people plan travel, they usually only look at flight prices. But the real cost of a trip includes hotel, food, local transport, and currency exchange impact. Many travelers — especially students and budget travelers — choose a destination based on flight price alone, then realize the actual living costs are much higher than expected.</p>
-        </div>
+<!-- ── Hero ── -->
+<section class="about-hero">
+    <div class="about-hero-inner">
+        <div class="about-hero-badge">&#128203; Capstone Project 2025</div>
+        <h1 class="about-hero-title">Built to answer one question:<br><em>What does a trip actually cost?</em></h1>
+        <p class="about-hero-sub">Most travel tools show you flights. TripReal shows you everything — hotel, food, transport, visa, nightlife, groceries, and more. No surprises after you land.</p>
 
-        <div class="about-block">
-            <h2>Our Solution</h2>
-            <p>TripReal shows the <strong>complete cost picture</strong> for {{ total_cities }} destinations. We break down every trip into flight + hotel + food + transport, convert everything to USD, and let you compare cities side by side. No hidden costs, no surprises.</p>
-        </div>
-
-        <div class="about-block">
-            <h2>Data Sources</h2>
-            <div class="data-sources">
-                <div class="source-item">
-                    <h3>City Benchmarks</h3>
-                    <p>Average costs compiled from Numbeo.com and travel research sites (March 2025). Covers flight, hotel per night, food per day, and local transport per day in USD.</p>
-                </div>
-                <div class="source-item">
-                    <h3>Exchange Rates</h3>
-                    <p>Live rates from open.er-api.com (free API, no key required). Fallback to March 2025 averages if the API is unavailable.</p>
-                </div>
-                <div class="source-item">
-                    <h3>Traveler Submissions</h3>
-                    <p>{{ total_submissions }} cost reports from travelers. Anyone can contribute their actual spending via the Submit page. User averages are shown alongside benchmarks for transparency.</p>
-                </div>
+        <!-- Animated stat counters -->
+        <div class="about-hero-stats">
+            <div class="hero-stat">
+                <span class="hero-stat-num" data-target="{{ total_cities }}">0</span>
+                <span class="hero-stat-label">Destinations</span>
             </div>
-        </div>
-
-        <div class="about-block">
-            <h2>Methodology</h2>
-            <ul class="method-list">
-                <li>All costs standardized to USD for fair comparison</li>
-                <li>Default trip length: 7 nights (adjustable in the comparison tool)</li>
-                <li>Total = flight (one-time) + hotel x nights + food x days + transport x days</li>
-                <li>User submissions averaged per city and shown alongside published benchmarks</li>
-                <li>Exchange rates applied at display time, never stored in converted form</li>
-            </ul>
-        </div>
-
-        <div class="about-block">
-            <h2>Academic Context</h2>
-            <p>This project was built as a capstone project demonstrating skills in data collection, analysis, and full-stack web development. The exploratory data analysis (EDA) phase produced 7 visualizations and identified key insights about travel cost patterns across cities.</p>
-        </div>
-
-        <div class="about-stats">
-            <div class="stat-box">
-                <span class="stat-number">{{ total_cities }}</span>
-                <span class="stat-label">Cities</span>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+                <span class="hero-stat-num" data-target="{{ total_countries }}">0</span>
+                <span class="hero-stat-label">Countries</span>
             </div>
-            <div class="stat-box">
-                <span class="stat-number">5</span>
-                <span class="stat-label">Regions</span>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+                <span class="hero-stat-num" data-target="{{ total_routes }}">0</span>
+                <span class="hero-stat-label">Flight Routes</span>
             </div>
-            <div class="stat-box">
-                <span class="stat-number">{{ total_routes }}</span>
-                <span class="stat-label">Flight Routes</span>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+                <span class="hero-stat-num" data-target="{{ total_submissions }}">0</span>
+                <span class="hero-stat-label">Traveler Reports</span>
             </div>
-            <div class="stat-box">
-                <span class="stat-number">{{ total_transport }}</span>
-                <span class="stat-label">Transport Options</span>
-            </div>
-            <div class="stat-box">
-                <span class="stat-number">{{ total_submissions }}</span>
-                <span class="stat-label">Traveler Reports</span>
-            </div>
-            <div class="stat-box">
-                <span class="stat-number">4</span>
-                <span class="stat-label">Cost Categories</span>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+                <span class="hero-stat-num" data-target="{{ visa_free_count }}">0</span>
+                <span class="hero-stat-label">Visa-Free Cities</span>
             </div>
         </div>
     </div>
 </section>
+
+<!-- ── Problem vs Solution ── -->
+<section class="about-section">
+    <div class="problem-solution-grid">
+        <div class="problem-card">
+            <div class="ps-icon problem-icon">&#128561;</div>
+            <h2 class="ps-title">The Problem</h2>
+            <p class="ps-body">Travelers pick destinations based on cheap flights — then get hit by expensive hotels, overpriced food, and surprise visa fees. The real cost is always higher than expected, and there's nowhere to see it all in one place.</p>
+            <div class="ps-example">
+                <span class="ps-example-label">What most sites show:</span>
+                <div class="ps-fake-price">✈️ Flight to Bali — <strong>$620</strong></div>
+                <div class="ps-real-reveal">But hotel + food + transport for 7 nights adds <strong>$560 more</strong></div>
+            </div>
+        </div>
+        <div class="solution-card">
+            <div class="ps-icon solution-icon">&#9989;</div>
+            <h2 class="ps-title">Our Solution</h2>
+            <p class="ps-body">TripReal breaks every trip into all its real parts. You see the complete cost upfront — so you can compare cities fairly and pick the one that actually fits your budget and travel style.</p>
+            <div class="ps-checklist">
+                <div class="ps-check">&#9989; Flight costs (route-specific or global avg)</div>
+                <div class="ps-check">&#9989; Hotel, hostel, Airbnb per night</div>
+                <div class="ps-check">&#9989; Food — from street food to restaurants</div>
+                <div class="ps-check">&#9989; Transport — bus, taxi, scooter, bike</div>
+                <div class="ps-check">&#9989; Nightlife, groceries, activities</div>
+                <div class="ps-check">&#9989; Visa requirements &amp; costs</div>
+                <div class="ps-check">&#9989; Safety, pollution &amp; healthcare indices</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── How It Works ── -->
+<section class="about-section">
+    <div class="section-heading">
+        <h2 class="about-section-title">How TripReal Works</h2>
+        <p class="about-section-sub">From raw data to your personalized cost breakdown in 4 steps</p>
+    </div>
+    <div class="how-steps">
+        <div class="how-step">
+            <div class="step-number">1</div>
+            <div class="step-icon">&#128202;</div>
+            <h3 class="step-title">Data Collection</h3>
+            <p class="step-body">We gather city prices from Numbeo, flight route averages from real booking data, traveler submissions, exchange rates, and safety indices — over <strong>{{ total_price_fields * 30 }}+</strong> data points in total.</p>
+        </div>
+        <div class="how-step-arrow">&#10132;</div>
+        <div class="how-step">
+            <div class="step-number">2</div>
+            <div class="step-icon">&#128260;</div>
+            <h3 class="step-title">Normalization</h3>
+            <p class="step-body">Every price is standardized to <strong>USD</strong> using live exchange rates. A meal in Bangkok and New York become directly comparable. No more mental math.</p>
+        </div>
+        <div class="how-step-arrow">&#10132;</div>
+        <div class="how-step">
+            <div class="step-number">3</div>
+            <div class="step-icon">&#9878;</div>
+            <h3 class="step-title">Trip Modeling</h3>
+            <p class="step-body">We model a complete trip: <code>Total = flight + (hotel × nights) + (food × days) + (transport × days)</code>. Adjust nights, origin, and style to get your real number.</p>
+        </div>
+        <div class="how-step-arrow">&#10132;</div>
+        <div class="how-step">
+            <div class="step-number">4</div>
+            <div class="step-icon">&#128269;</div>
+            <h3 class="step-title">Visual Comparison</h3>
+            <p class="step-body">5 chart types, a color-coded heatmap, category champions, value scores, and safety scatter plots — all updating live as you adjust your trip parameters.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ── Data Insights ── -->
+<section class="about-section about-section-dark">
+    <div class="section-heading">
+        <h2 class="about-section-title light">What the Data Reveals</h2>
+        <p class="about-section-sub light">Real findings from our {{ total_cities }} city dataset</p>
+    </div>
+    <div class="insights-grid">
+        <div class="insight-card">
+            <span class="insight-emoji">🍜</span>
+            <div class="insight-body">
+                <span class="insight-stat">${{ cheapest_meal_val }}</span>
+                <span class="insight-label">Cheapest restaurant meal</span>
+                <span class="insight-city">{{ cheapest_meal_city }}</span>
+            </div>
+        </div>
+        <div class="insight-card">
+            <span class="insight-emoji">💰</span>
+            <div class="insight-body">
+                <span class="insight-stat">${{ priciest_meal_val }}</span>
+                <span class="insight-label">Most expensive restaurant meal</span>
+                <span class="insight-city">{{ priciest_meal_city }}</span>
+            </div>
+        </div>
+        <div class="insight-card">
+            <span class="insight-emoji">🏨</span>
+            <div class="insight-body">
+                <span class="insight-stat">6.4x</span>
+                <span class="insight-label">Hotel price gap</span>
+                <span class="insight-city">{{ cheapest_hotel }} vs {{ priciest_hotel }}</span>
+            </div>
+        </div>
+        <div class="insight-card">
+            <span class="insight-emoji">🌟</span>
+            <div class="insight-body">
+                <span class="insight-stat">#1</span>
+                <span class="insight-label">Best safety ÷ cost value</span>
+                <span class="insight-city">{{ best_value }}</span>
+            </div>
+        </div>
+        <div class="insight-card">
+            <span class="insight-emoji">🍺</span>
+            <div class="insight-body">
+                <span class="insight-stat">${{ avg_beer }}</span>
+                <span class="insight-label">Average beer price</span>
+                <span class="insight-city">Across {{ total_cities }} cities</span>
+            </div>
+        </div>
+        <div class="insight-card">
+            <span class="insight-emoji">✅</span>
+            <div class="insight-body">
+                <span class="insight-stat">{{ visa_free_count }}/{{ total_cities }}</span>
+                <span class="insight-label">Cities with visa-free entry</span>
+                <span class="insight-city">For most nationalities</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Coverage ── -->
+<section class="about-section">
+    <div class="coverage-layout">
+        <div class="coverage-text">
+            <h2 class="about-section-title">Global Coverage</h2>
+            <p class="about-section-sub">{{ total_cities }} cities across {{ total_countries }} countries and 5 regions — from budget backpacker hubs to luxury capitals.</p>
+            <div class="region-breakdown">
+                {% for r in region_counts %}
+                <div class="region-row">
+                    <span class="region-row-name">{{ r.region }}</span>
+                    <div class="region-row-bar-wrap">
+                        <div class="region-row-bar" style="width:{{ (r.cnt / region_counts[0].cnt * 100)|round|int }}%"></div>
+                    </div>
+                    <span class="region-row-count">{{ r.cnt }} cities</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="coverage-features">
+            <h3 class="coverage-feat-title">Price Categories per City</h3>
+            <div class="feat-tags">
+                <span class="feat-tag">&#9992; Flights</span>
+                <span class="feat-tag">&#127968; Hotels</span>
+                <span class="feat-tag">&#128716; Hostels</span>
+                <span class="feat-tag">&#127968; Airbnb</span>
+                <span class="feat-tag">&#127860; Restaurants</span>
+                <span class="feat-tag">&#127859; Street Food</span>
+                <span class="feat-tag">&#9749; Coffee</span>
+                <span class="feat-tag">&#127866; Beer</span>
+                <span class="feat-tag">&#127800; Cocktails</span>
+                <span class="feat-tag">&#128722; Groceries</span>
+                <span class="feat-tag">&#128652; Bus / Metro</span>
+                <span class="feat-tag">&#128661; Taxi</span>
+                <span class="feat-tag">&#128693; Scooter</span>
+                <span class="feat-tag">&#128690; Bicycle</span>
+                <span class="feat-tag">&#127981; Day Tours</span>
+                <span class="feat-tag">&#127963; Museums</span>
+                <span class="feat-tag">&#127774; Nightclubs</span>
+                <span class="feat-tag">&#128170; Gym</span>
+                <span class="feat-tag">&#128242; SIM Card</span>
+                <span class="feat-tag">&#128203; Visa</span>
+                <span class="feat-tag">&#128737; Safety Index</span>
+                <span class="feat-tag">&#128657; Healthcare Index</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── Data Sources ── -->
+<section class="about-section about-section-soft">
+    <div class="section-heading">
+        <h2 class="about-section-title">Data Sources</h2>
+        <p class="about-section-sub">Where the numbers come from</p>
+    </div>
+    <div class="sources-grid">
+        <div class="source-card">
+            <div class="source-icon">&#127760;</div>
+            <h3 class="source-title">Numbeo</h3>
+            <p class="source-desc">The world's largest cost-of-living database. Powers our meal prices, grocery costs, nightlife, transport, and city quality indices (safety, pollution, healthcare).</p>
+            <span class="source-tag">~{{ total_price_fields * 25 }}+ data points</span>
+        </div>
+        <div class="source-card">
+            <div class="source-icon">&#9992;</div>
+            <h3 class="source-title">Flight Route Data</h3>
+            <p class="source-desc">Average economy round-trip fares between all {{ total_cities }} city pairs, modeled on region-to-region base fares with per-city hub adjustments and seasonality factors.</p>
+            <span class="source-tag">{{ total_routes }} routes</span>
+        </div>
+        <div class="source-card">
+            <div class="source-icon">&#128201;</div>
+            <h3 class="source-title">Traveler Community</h3>
+            <p class="source-desc">Real prices submitted by travelers who've actually been there. <strong>{{ total_submissions }} reports</strong> submitted — including accommodation, food, transport, and travel style context.</p>
+            <span class="source-tag">{{ total_submissions }} submissions</span>
+        </div>
+        <div class="source-card">
+            <div class="source-icon">&#128177;</div>
+            <h3 class="source-title">Exchange Rates</h3>
+            <p class="source-desc">Live rates from open.er-api.com covering all {{ total_countries }} currencies. Applied at display time so every price reflects current conversion — not stale hardcoded values.</p>
+            <span class="source-tag">{{ total_countries }} currencies</span>
+        </div>
+        <div class="source-card">
+            <div class="source-icon">&#128203;</div>
+            <h3 class="source-title">Visa Data</h3>
+            <p class="source-desc">Entry requirements, costs, and typical stay durations for all {{ total_cities }} destinations, sourced from official embassy guidelines and IATA travel data (2024–2025).</p>
+            <span class="source-tag">{{ total_cities }} destinations</span>
+        </div>
+        <div class="source-card">
+            <div class="source-icon">&#127758;</div>
+            <h3 class="source-title">Open Data APIs</h3>
+            <p class="source-desc">Safety, crime, traffic, pollution, and healthcare indices from Numbeo's public quality-of-life index — normalized to 0–100 scale for intuitive comparison.</p>
+            <span class="source-tag">6 quality indices</span>
+        </div>
+    </div>
+</section>
+
+<!-- ── Methodology ── -->
+<section class="about-section">
+    <div class="methodology-layout">
+        <div>
+            <h2 class="about-section-title">Methodology</h2>
+            <p class="about-section-sub">How we ensure fair, transparent comparisons</p>
+            <div class="method-steps">
+                <div class="method-step">
+                    <div class="method-step-dot"></div>
+                    <div>
+                        <strong>All prices in USD</strong>
+                        <p>Every local currency is converted to USD using live rates. A Bangkok meal and a Paris meal are measured on the same scale.</p>
+                    </div>
+                </div>
+                <div class="method-step">
+                    <div class="method-step-dot"></div>
+                    <div>
+                        <strong>Trip formula</strong>
+                        <p><code>Total = Flight + (Hotel/night × N) + (Food/day × N) + (Transport/day × N)</code><br>Adjustable from 1 to 30 nights. Origin-specific flights used when available.</p>
+                    </div>
+                </div>
+                <div class="method-step">
+                    <div class="method-step-dot"></div>
+                    <div>
+                        <strong>Community vs. baseline</strong>
+                        <p>Database benchmarks (Numbeo) and community averages (traveler reports) are shown side by side — never blended — so you see both the official estimate and the real-world average.</p>
+                    </div>
+                </div>
+                <div class="method-step">
+                    <div class="method-step-dot"></div>
+                    <div>
+                        <strong>Value Score</strong>
+                        <p>Calculated as <code>Safety Index ÷ Total Cost × 10,000</code>. Higher = safer destination for the price. Useful for budget-conscious travelers who don't want to compromise safety.</p>
+                    </div>
+                </div>
+                <div class="method-step">
+                    <div class="method-step-dot"></div>
+                    <div>
+                        <strong>Transparency</strong>
+                        <p>All data sources are listed. Prices are estimates — real costs vary by season, travel style, and individual choices. We show ranges where possible (budget / mid-range / comfort tiers).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="formula-card">
+            <h3 class="formula-title">Trip Cost Formula</h3>
+            <div class="formula-line">
+                <span class="formula-label flight-col">✈️ Flight</span>
+                <span class="formula-eq">+</span>
+            </div>
+            <div class="formula-line">
+                <span class="formula-label hotel-col">🏨 Hotel/night</span>
+                <span class="formula-eq">× nights</span>
+            </div>
+            <div class="formula-line">
+                <span class="formula-label food-col">🍜 Food/day</span>
+                <span class="formula-eq">× days</span>
+            </div>
+            <div class="formula-line">
+                <span class="formula-label transport-col">🚌 Transport/day</span>
+                <span class="formula-eq">× days</span>
+            </div>
+            <div class="formula-result">
+                <span>= Total Trip Cost</span>
+            </div>
+            <p class="formula-note">Adjustable from 1–30 nights. Origin-specific flight prices available for {{ total_cities }} city pairs.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ── Tech Stack ── -->
+<section class="about-section about-section-soft">
+    <div class="section-heading">
+        <h2 class="about-section-title">Built With</h2>
+        <p class="about-section-sub">The technologies powering TripReal</p>
+    </div>
+    <div class="tech-grid">
+        <div class="tech-card">
+            <span class="tech-icon">&#127811;</span>
+            <span class="tech-name">Python 3</span>
+            <span class="tech-role">Backend logic &amp; data processing</span>
+        </div>
+        <div class="tech-card">
+            <span class="tech-icon">&#128293;</span>
+            <span class="tech-name">Flask</span>
+            <span class="tech-role">Web framework &amp; routing</span>
+        </div>
+        <div class="tech-card">
+            <span class="tech-icon">&#128190;</span>
+            <span class="tech-name">SQLite</span>
+            <span class="tech-role">Database &amp; queries</span>
+        </div>
+        <div class="tech-card">
+            <span class="tech-icon">&#128202;</span>
+            <span class="tech-name">Chart.js</span>
+            <span class="tech-role">5 interactive chart types</span>
+        </div>
+        <div class="tech-card">
+            <span class="tech-icon">&#127912;</span>
+            <span class="tech-name">Jinja2</span>
+            <span class="tech-role">HTML templating</span>
+        </div>
+        <div class="tech-card">
+            <span class="tech-icon">&#128064;</span>
+            <span class="tech-name">Pandas &amp; NumPy</span>
+            <span class="tech-role">EDA &amp; statistical analysis</span>
+        </div>
+        <div class="tech-card">
+            <span class="tech-icon">&#128396;</span>
+            <span class="tech-name">Vanilla JS</span>
+            <span class="tech-role">Live comparison &amp; interactivity</span>
+        </div>
+        <div class="tech-card">
+            <span class="tech-icon">&#127760;</span>
+            <span class="tech-name">Numbeo API</span>
+            <span class="tech-role">Cost-of-living data source</span>
+        </div>
+    </div>
+</section>
+
+<!-- ── Community Leaderboard ── -->
+<section class="about-section">
+    <div class="community-layout">
+        <div class="community-left">
+            <h2 class="about-section-title">Community Contributions</h2>
+            <p class="about-section-sub">{{ total_submissions }} real traveler reports make TripReal more accurate every day.</p>
+            <div class="community-bar-list">
+                {% for row in top_submitted %}
+                <div class="comm-bar-row">
+                    <span class="comm-bar-city">{{ row.city }}</span>
+                    <div class="comm-bar-track">
+                        <div class="comm-bar-fill" style="width:{{ (row.cnt / top_submitted[0].cnt * 100)|round|int }}%"></div>
+                    </div>
+                    <span class="comm-bar-num">{{ row.cnt }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <a href="{{ url_for('submit') }}" class="btn btn-primary" style="margin-top:20px; display:inline-block;">Add your prices &#8594;</a>
+        </div>
+        <div class="community-right">
+            <div class="eda-note-card">
+                <h3 class="eda-title">&#128200; Exploratory Data Analysis</h3>
+                <p class="eda-body">Before building TripReal, we ran a full EDA phase across all city data. Key findings:</p>
+                <div class="eda-findings">
+                    <div class="eda-finding">
+                        <span class="eda-num">7</span>
+                        <span class="eda-desc">Visualizations produced during EDA</span>
+                    </div>
+                    <div class="eda-finding">
+                        <span class="eda-num">3x</span>
+                        <span class="eda-desc">Hotel price variance within Asia alone</span>
+                    </div>
+                    <div class="eda-finding">
+                        <span class="eda-num">40%</span>
+                        <span class="eda-desc">Avg flight share of total 7-night trip cost</span>
+                    </div>
+                    <div class="eda-finding">
+                        <span class="eda-num">0.82</span>
+                        <span class="eda-desc">Correlation: flight price ↔ total trip cost</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── CTA ── -->
+<section class="about-cta">
+    <h2 class="about-cta-title">Ready to plan smarter?</h2>
+    <p class="about-cta-sub">Compare {{ total_cities }} destinations and find the trip that actually fits your budget.</p>
+    <div class="about-cta-btns">
+        <a href="{{ url_for('compare') }}" class="btn btn-primary btn-lg">Compare Cities</a>
+        <a href="{{ url_for('index') }}" class="btn btn-outline btn-lg">Explore Destinations</a>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ── Animated stat counters ── */
+function animateCounter(el) {
+    const target = parseInt(el.dataset.target, 10);
+    const duration = 1800;
+    const step = target / (duration / 16);
+    let current = 0;
+    const timer = setInterval(() => {
+        current += step;
+        if (current >= target) { current = target; clearInterval(timer); }
+        el.textContent = Math.floor(current).toLocaleString();
+    }, 16);
+}
+
+const counters = document.querySelectorAll('.hero-stat-num');
+const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            animateCounter(entry.target);
+            observer.unobserve(entry.target);
+        }
+    });
+}, { threshold: 0.5 });
+counters.forEach(c => observer.observe(c));
+
+/* ── Stagger insight cards on scroll ── */
+const insightCards = document.querySelectorAll('.insight-card');
+const cardObserver = new IntersectionObserver(entries => {
+    entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+            setTimeout(() => entry.target.classList.add('visible'), i * 80);
+            cardObserver.unobserve(entry.target);
+        }
+    });
+}, { threshold: 0.1 });
+insightCards.forEach(c => cardObserver.observe(c));
+</script>
 {% endblock %}

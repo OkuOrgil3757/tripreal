@@ -1,138 +1,366 @@
 {% extends "base.html" %}
-{% block title %}Compare Cities{% endblock %}
+{% block title %}Compare Cities — TripReal{% endblock %}
 
 {% block content %}
-<section class="section">
-    <h1 class="page-title">Compare Travel Costs</h1>
-    <p class="section-subtitle">Select where you're flying from, pick destinations, and see the full picture</p>
 
-    <div class="compare-controls">
-        <form id="compareForm" action="{{ url_for('compare') }}" method="get">
-            <div class="origin-row">
-                <div class="origin-group">
-                    <label for="origin" class="control-label">&#9992; Flying from</label>
-                    <select name="origin" id="origin" class="input">
-                        <option value="">Any / Global average</option>
-                        {% for oc in origin_cities %}
-                        <option value="{{ oc }}" {% if origin == oc %}selected{% endif %}>{{ oc }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="days-group">
-                    <label for="days" class="control-label">How many nights?</label>
-                    <div class="days-control">
-                        <input type="number" id="days" name="days" value="{{ days }}" min="1" max="30" class="input input-days">
-                        <span class="days-label">nights</span>
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-primary btn-sm">Update</button>
-            </div>
+<!-- Dark hero -->
+<div class="cmp-hero">
+  <div class="cmp-hero-inner">
+    <div class="cmp-hero-eyebrow">Side-by-Side Cost Comparison</div>
+    <h1 class="cmp-hero-title">Compare Travel Costs</h1>
+    <p class="cmp-hero-sub">Pick cities, set your trip length, and see real cost breakdowns — flights, hotels, food, and transport</p>
+  </div>
+</div>
 
-            <div class="region-filter-row">
-                <span class="filter-label">Regions:</span>
-                {% for region_name, region_cities in regions %}
-                <label class="region-filter-pill">
-                    <input type="checkbox" class="region-filter-checkbox" data-region="{{ region_name }}" checked>
-                    {{ region_name }}
-                </label>
-                {% endfor %}
-            </div>
+<!-- Filter panel -->
+<div class="cmp-filter-panel">
+  <form id="compareForm" action="{{ url_for('compare') }}" method="get">
 
-            <div class="city-pills-header">
-                <span class="filter-label">Destinations:</span>
-                <button type="button" class="btn-link" id="selectAll">Select all</button>
-                <button type="button" class="btn-link" id="clearAll">Clear all</button>
-            </div>
-            <div class="city-pills">
-                {% for city in cities %}
-                {% if city.city != origin %}
-                <label class="pill {% if not selected or city.city in selected %}active{% endif %}" data-region="{{ city.region }}">
-                    <input type="checkbox" name="cities" value="{{ city.city }}"
-                           {% if not selected or city.city in selected %}checked{% endif %}>
-                    {{ city.city }}
-                </label>
-                {% endif %}
-                {% endfor %}
-            </div>
-        </form>
+    <div class="cmp-filter-top">
+      <div class="cmp-filter-group">
+        <label class="cmp-filter-label">Flying from</label>
+        <select name="origin" id="origin" class="input cmp-select">
+          <option value="">Any / Global average</option>
+          {% for oc in origin_cities %}
+          <option value="{{ oc }}" {% if origin == oc %}selected{% endif %}>{{ oc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="cmp-filter-group cmp-nights-group">
+        <label class="cmp-filter-label">Nights</label>
+        <div class="cmp-nights-ctrl">
+          <input type="number" id="days" name="days" value="{{ days }}" min="1" max="30" class="input cmp-days-input">
+          <span class="cmp-nights-lbl">nights</span>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary cmp-apply-btn">Apply Filters</button>
     </div>
 
-    {% if origin %}
-    <p class="origin-note">&#9992; Flight prices shown from <strong>{{ origin }}</strong>. <a href="{{ url_for('compare', days=days) }}">Clear origin</a></p>
+    <div class="cmp-filter-divider"></div>
+
+    <div class="cmp-region-row">
+      <span class="cmp-section-label">Regions</span>
+      {% for region_name, region_cities in regions %}
+      <label class="region-filter-pill">
+        <input type="checkbox" class="region-filter-checkbox" data-region="{{ region_name }}" checked>
+        {{ region_name }}
+      </label>
+      {% endfor %}
+    </div>
+
+    <div class="cmp-cities-row">
+      <div class="cmp-cities-header">
+        <span class="cmp-section-label">Destinations</span>
+        <div class="cmp-cities-actions">
+          <button type="button" class="cmp-link-btn" id="selectAll">Select all</button>
+          <button type="button" class="cmp-link-btn" id="clearAll">Clear all</button>
+        </div>
+      </div>
+      <div class="city-pills">
+        {% for city in cities %}
+        {% if city.city != origin %}
+        <label class="pill {% if not selected or city.city in selected %}active{% endif %}" data-region="{{ city.region }}">
+          <input type="checkbox" name="cities" value="{{ city.city }}"
+                 {% if not selected or city.city in selected %}checked{% endif %}>
+          {{ city.city }}
+        </label>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+  </form>
+</div>
+
+{% if origin %}
+<div class="cmp-origin-note">
+  ✈ Showing flights from <strong>{{ origin }}</strong> — <a href="{{ url_for('compare', days=days) }}">clear origin</a>
+</div>
+{% endif %}
+
+{% if display %}
+
+<!-- Summary Stats -->
+<div class="cmp-stats">
+  {% if cheapest %}
+  <div class="cmp-stat-card cmp-stat-cheapest">
+    <span class="cmp-stat-eyebrow">Cheapest Trip</span>
+    <span class="cmp-stat-city">{{ cheapest.city }}</span>
+    <span class="cmp-stat-val">${{ '{:,}'.format(cheapest.total|int) }}</span>
+    <span class="cmp-stat-note">{{ days }} nights</span>
+  </div>
+  {% endif %}
+  {% if most_expensive %}
+  <div class="cmp-stat-card cmp-stat-expensive">
+    <span class="cmp-stat-eyebrow">Most Expensive</span>
+    <span class="cmp-stat-city">{{ most_expensive.city }}</span>
+    <span class="cmp-stat-val">${{ '{:,}'.format(most_expensive.total|int) }}</span>
+    <span class="cmp-stat-note">{{ days }} nights</span>
+  </div>
+  {% endif %}
+  {% if savings > 0 %}
+  <div class="cmp-stat-card cmp-stat-savings">
+    <span class="cmp-stat-eyebrow">Max Savings</span>
+    <span class="cmp-stat-city">{{ cheapest.city }} vs {{ most_expensive.city }}</span>
+    <span class="cmp-stat-val">${{ '{:,}'.format(savings|int) }}</span>
+    <span class="cmp-stat-note">potential savings</span>
+  </div>
+  {% endif %}
+  <div class="cmp-stat-card cmp-stat-count">
+    <span class="cmp-stat-eyebrow">Comparing</span>
+    <span class="cmp-stat-city">&nbsp;</span>
+    <span class="cmp-stat-val">{{ display|length }}</span>
+    <span class="cmp-stat-note">destinations</span>
+  </div>
+</div>
+
+<!-- Category Champions -->
+<div class="cmp-champions">
+  <h2 class="cmp-section-heading">Category Winners</h2>
+  <div class="cmp-champions-grid">
+    {% set cheapest_food = display | sort(attribute='avg_food_per_day_usd') | first %}
+    {% set cheapest_hotel = display | sort(attribute='avg_hotel_per_night_usd') | first %}
+    {% set cheapest_flight = display | sort(attribute='flight_price') | first %}
+    {% set safest = display | sort(attribute='safety_index', reverse=True) | first %}
+    {% set cheapest_transport = display | sort(attribute='avg_transport_per_day_usd') | first %}
+    {% set best_meal = namespace(city=None) %}
+    {% set min_meal = namespace(val=9999) %}
+    {% for c in display %}
+      {% if c.meal_cheap and c.meal_cheap < min_meal.val %}
+        {% set min_meal.val = c.meal_cheap %}
+        {% set best_meal.city = c %}
+      {% endif %}
+    {% endfor %}
+
+    <div class="cmp-champ flight-champ">
+      <div class="cmp-champ-icon">✈</div>
+      <div class="cmp-champ-body">
+        <span class="cmp-champ-label">Cheapest Flight</span>
+        <span class="cmp-champ-city">{{ cheapest_flight.city }}</span>
+        <span class="cmp-champ-val">${{ cheapest_flight.flight_price|int }}</span>
+      </div>
+    </div>
+    <div class="cmp-champ hotel-champ">
+      <div class="cmp-champ-icon">🏨</div>
+      <div class="cmp-champ-body">
+        <span class="cmp-champ-label">Cheapest Hotel</span>
+        <span class="cmp-champ-city">{{ cheapest_hotel.city }}</span>
+        <span class="cmp-champ-val">${{ cheapest_hotel.avg_hotel_per_night_usd|int }}/night</span>
+      </div>
+    </div>
+    <div class="cmp-champ food-champ">
+      <div class="cmp-champ-icon">🍜</div>
+      <div class="cmp-champ-body">
+        <span class="cmp-champ-label">Cheapest Food</span>
+        <span class="cmp-champ-city">{{ cheapest_food.city }}</span>
+        <span class="cmp-champ-val">${{ cheapest_food.avg_food_per_day_usd|int }}/day</span>
+      </div>
+    </div>
+    <div class="cmp-champ transport-champ">
+      <div class="cmp-champ-icon">🚌</div>
+      <div class="cmp-champ-body">
+        <span class="cmp-champ-label">Cheapest Transit</span>
+        <span class="cmp-champ-city">{{ cheapest_transport.city }}</span>
+        <span class="cmp-champ-val">${{ cheapest_transport.avg_transport_per_day_usd|int }}/day</span>
+      </div>
+    </div>
+    <div class="cmp-champ safety-champ">
+      <div class="cmp-champ-icon">🛡</div>
+      <div class="cmp-champ-body">
+        <span class="cmp-champ-label">Safest City</span>
+        <span class="cmp-champ-city">{{ safest.city }}</span>
+        <span class="cmp-champ-val">{{ safest.safety_index|int }}/100</span>
+      </div>
+    </div>
+    {% if best_meal.city %}
+    <div class="cmp-champ meal-champ">
+      <div class="cmp-champ-icon">🍽</div>
+      <div class="cmp-champ-body">
+        <span class="cmp-champ-label">Cheapest Meal Out</span>
+        <span class="cmp-champ-city">{{ best_meal.city.city }}</span>
+        <span class="cmp-champ-val">${{ '%.2f'|format(best_meal.city.meal_cheap) }}</span>
+      </div>
+    </div>
     {% endif %}
+  </div>
+</div>
 
-    {% if display %}
-    <div class="summary-strip">
-        {% if cheapest %}
-        <div class="summary-card budget">
-            <span class="summary-label">Cheapest</span>
-            <span class="summary-city">{{ cheapest.city }}</span>
-            <span class="summary-value">${{ '{:,}'.format(cheapest.total|int) }}</span>
-        </div>
-        {% endif %}
-        {% if most_expensive %}
-        <div class="summary-card expensive">
-            <span class="summary-label">Most Expensive</span>
-            <span class="summary-city">{{ most_expensive.city }}</span>
-            <span class="summary-value">${{ '{:,}'.format(most_expensive.total|int) }}</span>
-        </div>
-        {% endif %}
-        {% if savings > 0 %}
-        <div class="summary-card savings">
-            <span class="summary-label">You Save</span>
-            <span class="summary-value savings-value">${{ '{:,}'.format(savings|int) }}</span>
-            <span class="summary-detail">choosing {{ cheapest.city }} over {{ most_expensive.city }}</span>
-        </div>
-        {% endif %}
+<!-- Charts -->
+<div class="cmp-charts-section">
+  <h2 class="cmp-section-heading">Visual Comparison</h2>
+  <div class="cmp-chart-card">
+    <div class="chart-tabs">
+      <button class="chart-tab active" data-chart="totalCost">Total Cost</button>
+      <button class="chart-tab" data-chart="perCategory">By Category</button>
+      <button class="chart-tab" data-chart="dailySpend">Daily Spend</button>
+      <button class="chart-tab" data-chart="valueScore">Value Score</button>
+      <button class="chart-tab" data-chart="safetyValue">Safety vs Cost</button>
     </div>
 
-    <div class="chart-container">
-        <canvas id="compareChart"></canvas>
+    <div class="chart-panel active" id="panel-totalCost">
+      <div class="chart-desc">Total estimated trip cost per city ({{ days }} nights, ranked cheapest to most expensive)</div>
+      <div class="chart-container-lg"><canvas id="totalCostChart"></canvas></div>
     </div>
+    <div class="chart-panel" id="panel-perCategory">
+      <div class="chart-desc">Cost breakdown by category — flight, hotel, food, and transport side by side</div>
+      <div class="chart-container-lg"><canvas id="categoryChart"></canvas></div>
+    </div>
+    <div class="chart-panel" id="panel-dailySpend">
+      <div class="chart-desc">Daily on-the-ground spend: food + transport per day (excludes flight & hotel)</div>
+      <div class="chart-container-lg"><canvas id="dailyChart"></canvas></div>
+    </div>
+    <div class="chart-panel" id="panel-valueScore">
+      <div class="chart-desc">Value Score = Safety Index ÷ Total Cost × 1000. Higher is better value.</div>
+      <div class="chart-container-lg"><canvas id="valueChart"></canvas></div>
+    </div>
+    <div class="chart-panel" id="panel-safetyValue">
+      <div class="chart-desc">Scatter: X = Total Cost, Y = Safety Index. Top-left is ideal (safe + affordable).</div>
+      <div class="chart-container-lg"><canvas id="scatterChart"></canvas></div>
+    </div>
+  </div>
+</div>
 
-    <div class="compare-table-wrapper">
-        <table class="compare-table">
-            <thead>
-                <tr>
-                    <th>City</th>
-                    <th>Safety</th>
-                    <th>Flight</th>
-                    <th>Hotel ({{ days }}n)</th>
-                    <th>Food ({{ days }}d)</th>
-                    <th>Transport ({{ days }}d)</th>
-                    <th>Total</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for c in display %}
-                <tr>
-                    <td class="city-name-cell">
-                        <a href="{{ url_for('city_detail', city_name=c.city, origin=origin) }}">{{ c.city }}</a>
-                        <span class="table-region">{{ c.region }}</span>
-                    </td>
-                    <td>
-                        {% if c.safety_index %}
-                        <span class="safety-badge-sm {% if c.safety_index >= 70 %}safety-good{% elif c.safety_index >= 45 %}safety-moderate{% else %}safety-low{% endif %}">{{ c.safety_index|int }}</span>
-                        {% endif %}
-                    </td>
-                    <td>${{ c.flight_price|int }}</td>
-                    <td>${{ c.hotel_total|int }}</td>
-                    <td>${{ c.food_total|int }}</td>
-                    <td>${{ c.transport_total|int }}</td>
-                    <td class="total-cell">${{ '{:,}'.format(c.total|int) }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<!-- Heatmap Table -->
+<div class="cmp-heatmap-section">
+  <div class="cmp-section-row">
+    <h2 class="cmp-section-heading" style="margin-bottom:0">Cost Heatmap</h2>
+    <span class="heatmap-legend"><span class="heat-low">Cheapest</span><span class="heat-bar"></span><span class="heat-high">Most Expensive</span></span>
+  </div>
+  <div class="heatmap-table-wrapper">
+    <table class="heatmap-table">
+      <thead>
+        <tr>
+          <th>City</th>
+          <th>Safety</th>
+          <th>✈ Flight</th>
+          <th>🏨 Hotel/night</th>
+          <th>🍜 Food/day</th>
+          <th>🚌 Transport/day</th>
+          <th>🍽 Cheap Meal</th>
+          <th>🍺 Beer</th>
+          <th>☕ Coffee</th>
+          <th>🍹 Cocktail</th>
+          <th>📋 Visa</th>
+          <th class="total-col">Total {{ days }}N</th>
+        </tr>
+      </thead>
+      <tbody id="heatmapBody">
+        {% for c in display %}
+        <tr data-city="{{ c.city }}">
+          <td class="city-name-cell">
+            <a href="{{ url_for('city_detail', city_name=c.city, origin=origin) }}">{{ c.city }}</a>
+            <span class="table-region">{{ c.region }}</span>
+          </td>
+          <td class="safety-cell">
+            {% if c.safety_index %}
+            <span class="safety-badge-sm {% if c.safety_index >= 70 %}safety-good{% elif c.safety_index >= 45 %}safety-moderate{% else %}safety-low{% endif %}">{{ c.safety_index|int }}</span>
+            {% endif %}
+          </td>
+          <td class="heat-cell" data-val="{{ c.flight_price }}" data-col="flight">${{ c.flight_price|int }}</td>
+          <td class="heat-cell" data-val="{{ c.avg_hotel_per_night_usd }}" data-col="hotel">${{ c.avg_hotel_per_night_usd|int }}</td>
+          <td class="heat-cell" data-val="{{ c.avg_food_per_day_usd }}" data-col="food">${{ c.avg_food_per_day_usd|int }}</td>
+          <td class="heat-cell" data-val="{{ c.avg_transport_per_day_usd }}" data-col="transport">${{ c.avg_transport_per_day_usd|int }}</td>
+          <td class="heat-cell" data-val="{{ c.meal_cheap or '' }}" data-col="meal">{% if c.meal_cheap %}${{ '%.2f'|format(c.meal_cheap) }}{% else %}-{% endif %}</td>
+          <td class="heat-cell" data-val="{{ c.beer_local or '' }}" data-col="beer">{% if c.beer_local %}${{ '%.2f'|format(c.beer_local) }}{% else %}-{% endif %}</td>
+          <td class="heat-cell" data-val="{{ c.coffee or '' }}" data-col="coffee">{% if c.coffee %}${{ '%.2f'|format(c.coffee) }}{% else %}-{% endif %}</td>
+          <td class="heat-cell" data-val="{{ c.cocktail or '' }}" data-col="cocktail">{% if c.cocktail %}${{ '%.2f'|format(c.cocktail) }}{% else %}-{% endif %}</td>
+          <td class="visa-cell">
+            {% if c.visa_required == 0 %}<span class="visa-tag visa-free">Free</span>
+            {% elif c.visa_required == 3 %}<span class="visa-tag visa-voa">${{ c.visa_cost_usd|int }} VOA</span>
+            {% elif c.visa_cost_usd > 0 %}<span class="visa-tag visa-req">${{ c.visa_cost_usd|int }}</span>
+            {% else %}<span class="visa-tag visa-req">eVisa</span>{% endif %}
+          </td>
+          <td class="total-cell heat-total">${{ '{:,}'.format(c.total|int) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="heatmap-note">Click any city name to see full detailed breakdown. Color intensity shows relative cost within each column.</p>
+</div>
+
+<!-- City Cards Grid -->
+<div class="cmp-cards-section">
+  <h2 class="cmp-section-heading">City Cards</h2>
+  <div class="cmp-cards-grid">
+    {% for c in display %}
+    <div class="cmp-card {% if c.total < 1500 %}cmp-card-budget{% elif c.total < 2500 %}cmp-card-mid{% else %}cmp-card-luxury{% endif %}">
+      <div class="cmp-card-head">
+        <div>
+          <h3 class="cmp-card-name"><a href="{{ url_for('city_detail', city_name=c.city, origin=origin) }}">{{ c.city }}</a></h3>
+          <span class="cmp-card-region">{{ c.region }}</span>
+        </div>
+        {% if c.safety_index %}
+        <span class="cmp-card-safety {% if c.safety_index >= 70 %}safety-good{% elif c.safety_index >= 45 %}safety-moderate{% else %}safety-low{% endif %}">{{ c.safety_index|int }}</span>
+        {% endif %}
+      </div>
+
+      <div class="cmp-card-total">
+        <span class="cmp-card-total-label">{{ days }}-night trip</span>
+        <span class="cmp-card-total-val {% if c.total < 1500 %}budget{% elif c.total < 2500 %}midrange{% else %}expensive{% endif %}">${{ '{:,}'.format(c.total|int) }}</span>
+      </div>
+
+      <div class="cmp-card-bars">
+        <div class="cmp-bar-row">
+          <span class="cmp-bar-ico">✈</span>
+          <div class="cmp-bar-track"><div class="cmp-bar cmp-bar-flight" style="width:{{ [[(c.flight_price / c.total * 100)|round|int, 2]|max, 100]|min }}%"></div></div>
+          <span class="cmp-bar-val">${{ c.flight_price|int }}</span>
+        </div>
+        <div class="cmp-bar-row">
+          <span class="cmp-bar-ico">🏨</span>
+          <div class="cmp-bar-track"><div class="cmp-bar cmp-bar-hotel" style="width:{{ [[(c.hotel_total / c.total * 100)|round|int, 2]|max, 100]|min }}%"></div></div>
+          <span class="cmp-bar-val">${{ c.hotel_total|int }}</span>
+        </div>
+        <div class="cmp-bar-row">
+          <span class="cmp-bar-ico">🍜</span>
+          <div class="cmp-bar-track"><div class="cmp-bar cmp-bar-food" style="width:{{ [[(c.food_total / c.total * 100)|round|int, 2]|max, 100]|min }}%"></div></div>
+          <span class="cmp-bar-val">${{ c.food_total|int }}</span>
+        </div>
+        <div class="cmp-bar-row">
+          <span class="cmp-bar-ico">🚌</span>
+          <div class="cmp-bar-track"><div class="cmp-bar cmp-bar-trans" style="width:{{ [[(c.transport_total / c.total * 100)|round|int, 2]|max, 100]|min }}%"></div></div>
+          <span class="cmp-bar-val">${{ c.transport_total|int }}</span>
+        </div>
+      </div>
+
+      <div class="cmp-card-prices">
+        {% if c.meal_cheap %}<span class="cmp-price-pill">🍽 ${{ '%.2f'|format(c.meal_cheap) }}</span>{% endif %}
+        {% if c.beer_local %}<span class="cmp-price-pill">🍺 ${{ '%.2f'|format(c.beer_local) }}</span>{% endif %}
+        {% if c.coffee %}<span class="cmp-price-pill">☕ ${{ '%.2f'|format(c.coffee) }}</span>{% endif %}
+        {% if c.cocktail %}<span class="cmp-price-pill">🍹 ${{ c.cocktail|int }}</span>{% endif %}
+      </div>
+
+      {% if c.visa_required is not none %}
+      <div class="cmp-card-visa">
+        {% if c.visa_required == 0 %}<span class="ccc-visa-tag visa-free">✓ Visa-free</span>
+        {% elif c.visa_required == 3 %}<span class="ccc-visa-tag visa-voa">Visa on arrival ${{ c.visa_cost_usd|int }}</span>
+        {% else %}<span class="ccc-visa-tag visa-req">Visa required{% if c.visa_cost_usd %} ~${{ c.visa_cost_usd|int }}{% endif %}</span>{% endif %}
+      </div>
+      {% endif %}
+
+      <div class="cmp-card-foot">
+        {% if origin %}
+        <a href="https://www.kayak.com/flights/{{ origin|replace(' ','') }}-{{ c.city|replace(' ','') }}" target="_blank" rel="noopener" class="cmp-kayak-btn">Search Flights →</a>
+        {% endif %}
+        <a href="{{ url_for('city_detail', city_name=c.city, origin=origin) }}" class="cmp-detail-link">Full details</a>
+      </div>
     </div>
-    {% else %}
-    <p class="empty-state">Select at least one city to compare.</p>
-    {% endif %}
-</section>
+    {% endfor %}
+  </div>
+</div>
+
+{% else %}
+<div class="cmp-empty">
+  <div class="cmp-empty-icon">🗺</div>
+  <p>Select at least one city to compare.</p>
+</div>
+{% endif %}
+
 {% endblock %}
 
 {% block scripts %}
 <script>
 const compareData = {{ display|tojson }};
+const compareDays = {{ days }};
 </script>
 {% endblock %}

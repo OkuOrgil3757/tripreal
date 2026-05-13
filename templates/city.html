@@ -20,15 +20,33 @@
                 {% endif %}
                 {% endfor %}
             </select>
+            <input type="hidden" name="days" value="{{ days }}">
         </form>
         {% if city.flight_origin %}
         <span class="flight-origin-note">Flight from {{ city.flight_origin }}: <strong>${{ city.flight_price|int }}</strong></span>
         {% endif %}
     </div>
 
+    <!-- Flight Info Card -->
+    {% if origin %}
+    <div class="live-flights-card" id="liveFlightsCard">
+        <div class="live-flights-header">
+            <h2 class="card-title">Flights: {{ origin }} &rarr; {{ city.city }}</h2>
+            <div class="live-flights-date-row">
+                <label for="flightDate">Departure date:</label>
+                <input type="date" id="flightDate" class="input input-date" value="">
+                <button class="btn btn-sm btn-secondary" onclick="loadLiveFlights()">Search</button>
+            </div>
+        </div>
+        <div id="flightResults">
+            <div class="flights-loading">Looking up flights...</div>
+        </div>
+    </div>
+    {% endif %}
+
     <div class="city-detail-layout">
         <div class="cost-breakdown-card">
-            <h2 class="card-title">7-Night Cost Breakdown</h2>
+            <h2 class="card-title">{{ days }}-Night Cost Breakdown</h2>
 
             <div class="cost-row flight-row">
                 <span class="cost-icon">&#9992;</span>
@@ -42,31 +60,31 @@
             <div class="cost-row hotel-row">
                 <span class="cost-icon">&#127968;</span>
                 <span class="cost-category">Hotel</span>
-                <span class="cost-detail">${{ city.avg_hotel_per_night_usd|int }}/night x 7</span>
-                <span class="cost-amount">${{ city.hotel_total_7|int }}</span>
+                <span class="cost-detail">${{ city.avg_hotel_per_night_usd|int }}/night x {{ days }}</span>
+                <span class="cost-amount">${{ city.hotel_total_n|int }}</span>
             </div>
 
             <div class="cost-row food-row">
                 <span class="cost-icon">&#127860;</span>
                 <span class="cost-category">Food</span>
-                <span class="cost-detail">${{ city.avg_food_per_day_usd|int }}/day x 7</span>
-                <span class="cost-amount">${{ city.food_total_7|int }}</span>
+                <span class="cost-detail">${{ city.avg_food_per_day_usd|int }}/day x {{ days }}</span>
+                <span class="cost-amount">${{ city.food_total_n|int }}</span>
             </div>
 
             <div class="cost-row transport-row">
                 <span class="cost-icon">&#128652;</span>
                 <span class="cost-category">Transport</span>
-                <span class="cost-detail">${{ city.avg_transport_per_day_usd|int }}/day x 7</span>
-                <span class="cost-amount">${{ city.transport_total_7|int }}</span>
+                <span class="cost-detail">${{ city.avg_transport_per_day_usd|int }}/day x {{ days }}</span>
+                <span class="cost-amount">${{ city.transport_total_n|int }}</span>
             </div>
 
             <div class="cost-total-row">
-                <span class="total-text">Total (7 nights)</span>
-                <span class="total-amount">${{ '{:,}'.format(city.total_7|int) }}</span>
+                <span class="total-text">Total ({{ days }} nights)</span>
+                <span class="total-amount">${{ '{:,}'.format(city.total_n|int) }}</span>
             </div>
 
             <p class="local-currency-note">
-                In local currency: {{ '{:,}'.format((city.total_7 * city.rate_per_usd)|round|int) }} {{ city.currency }}
+                In local currency: {{ '{:,}'.format((city.total_n * city.rate_per_usd)|round|int) }} {{ city.currency }}
             </p>
         </div>
 
@@ -184,11 +202,259 @@
         </div>
     </div>
     {% endif %}
+
+    <!-- ── Visa Info Banner ── -->
+    {% if city_visa %}
+    <div class="visa-banner visa-{{ 'free' if city_visa.visa_required == 0 else ('evisa' if city_visa.visa_required in [1,2] else 'paid') }}">
+        <div class="visa-banner-left">
+            <span class="visa-icon">{% if city_visa.visa_required == 0 %}&#9989;{% elif city_visa.visa_required == 3 %}&#128196;{% else %}&#128203;{% endif %}</span>
+            <div>
+                <span class="visa-status">
+                    {% if city_visa.visa_required == 0 %}Visa-Free Entry
+                    {% elif city_visa.visa_required == 1 %}eVisa / Pre-Authorization Required
+                    {% elif city_visa.visa_required == 2 %}Visa Required in Advance
+                    {% else %}Visa on Arrival Available{% endif %}
+                </span>
+                <span class="visa-note">{{ city_visa.visa_notes }}</span>
+            </div>
+        </div>
+        <div class="visa-banner-right">
+            {% if city_visa.visa_cost_usd > 0 %}
+            <span class="visa-cost-label">Typical cost</span>
+            <span class="visa-cost-val">${{ city_visa.visa_cost_usd|int }}</span>
+            {% else %}
+            <span class="visa-cost-val visa-free-tag">Free</span>
+            {% endif %}
+            <span class="visa-duration">Up to {{ city_visa.visa_duration_days }} days</span>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Numbeo-Style Price Guide ── -->
+    {% if city_prices %}
+    <div class="price-guide-card">
+        <h2 class="card-title">&#128204; Traveler Price Guide</h2>
+        <p class="price-guide-subtitle">Typical prices in {{ city.city }} — all USD equivalent, sourced from Numbeo &amp; community data</p>
+
+        <div class="price-guide-grid">
+
+            <!-- Food & Drink -->
+            <div class="pg-category">
+                <h3 class="pg-cat-title">&#127860; Eating Out</h3>
+                <div class="pg-rows">
+                    <div class="pg-row">
+                        <span class="pg-label">Cheap restaurant meal</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.meal_cheap) }}</span>
+                    </div>
+                    <div class="pg-row">
+                        <span class="pg-label">Mid-range meal for 2</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.meal_midrange) }}</span>
+                    </div>
+                    <div class="pg-row">
+                        <span class="pg-label">Street food / fast food</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.meal_street) }}</span>
+                    </div>
+                    <div class="pg-row">
+                        <span class="pg-label">Cappuccino / coffee</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.coffee) }}</span>
+                    </div>
+                    <div class="pg-row">
+                        <span class="pg-label">Local beer (0.5L, restaurant)</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.beer_local) }}</span>
+                    </div>
+                    <div class="pg-row">
+                        <span class="pg-label">Bottled water (0.33L)</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.water_bottle) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Groceries -->
+            <div class="pg-category">
+                <h3 class="pg-cat-title">&#128722; Supermarket</h3>
+                <div class="pg-rows">
+                    {% if city_prices.grocery_bread %}
+                    <div class="pg-row">
+                        <span class="pg-label">Loaf of bread (500g)</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.grocery_bread) }}</span>
+                    </div>
+                    {% endif %}
+                    {% if city_prices.grocery_eggs %}
+                    <div class="pg-row">
+                        <span class="pg-label">Eggs (dozen)</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.grocery_eggs) }}</span>
+                    </div>
+                    {% endif %}
+                    {% if city_prices.grocery_milk %}
+                    <div class="pg-row">
+                        <span class="pg-label">Milk (1L)</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.grocery_milk) }}</span>
+                    </div>
+                    {% endif %}
+                    {% if city_prices.grocery_beer_sup %}
+                    <div class="pg-row">
+                        <span class="pg-label">Beer at supermarket (0.5L)</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.grocery_beer_sup) }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Nightlife -->
+            <div class="pg-category">
+                <h3 class="pg-cat-title">&#127774; Nightlife &amp; Drinks</h3>
+                <div class="pg-rows">
+                    {% if city_prices.cocktail %}
+                    <div class="pg-row">
+                        <span class="pg-label">Cocktail at a bar</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.cocktail) }}</span>
+                    </div>
+                    {% endif %}
+                    {% if city_prices.wine_glass %}
+                    <div class="pg-row">
+                        <span class="pg-label">Glass of wine (restaurant)</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.wine_glass) }}</span>
+                    </div>
+                    {% endif %}
+                    {% if city_prices.nightclub_entry %}
+                    <div class="pg-row">
+                        <span class="pg-label">Nightclub entry</span>
+                        <span class="pg-val">{% if city_prices.nightclub_entry == 0 %}Free{% else %}${{ city_prices.nightclub_entry|int }}{% endif %}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Accommodation -->
+            <div class="pg-category">
+                <h3 class="pg-cat-title">&#127968; Accommodation</h3>
+                <div class="pg-rows">
+                    <div class="pg-row">
+                        <span class="pg-label">Hotel (mid-range, avg/night)</span>
+                        <span class="pg-val">${{ city.avg_hotel_per_night_usd|int }}</span>
+                    </div>
+                    <div class="pg-row">
+                        <span class="pg-label">Hostel dorm bed / night</span>
+                        <span class="pg-val">${{ city_prices.hostel_dorm|int }}</span>
+                    </div>
+                    <div class="pg-row">
+                        <span class="pg-label">Airbnb private room / night</span>
+                        <span class="pg-val">${{ city_prices.airbnb_private|int }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transport -->
+            <div class="pg-category">
+                <h3 class="pg-cat-title">&#128652; Getting Around</h3>
+                <div class="pg-rows">
+                    <div class="pg-row">
+                        <span class="pg-label">Single bus / public transit</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.bus_ticket) }}</span>
+                    </div>
+                    {% if city_prices.metro_ticket %}
+                    <div class="pg-row">
+                        <span class="pg-label">Metro / subway ticket</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.metro_ticket) }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="pg-row">
+                        <span class="pg-label">~3km taxi / ride-hail</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.taxi_3km) }}</span>
+                    </div>
+                    {% if taxi_fares %}
+                    <div class="pg-row">
+                        <span class="pg-label">Airport → city center</span>
+                        <span class="pg-val">${{ '%.2f'|format(taxi_fares.airport_to_center_usd) }}</span>
+                    </div>
+                    {% endif %}
+                    {% if city_prices.scooter_day %}
+                    <div class="pg-row">
+                        <span class="pg-label">Scooter rental / day</span>
+                        <span class="pg-val">${{ city_prices.scooter_day|int }}</span>
+                    </div>
+                    {% endif %}
+                    {% if city_prices.bicycle_day %}
+                    <div class="pg-row">
+                        <span class="pg-label">Bicycle rental / day</span>
+                        <span class="pg-val">${{ city_prices.bicycle_day|int }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Activities & Essentials -->
+            <div class="pg-category">
+                <h3 class="pg-cat-title">&#127981; Activities &amp; Essentials</h3>
+                <div class="pg-rows">
+                    <div class="pg-row">
+                        <span class="pg-label">Museum / major attraction</span>
+                        <span class="pg-val">{% if city_prices.museum_entry == 0 %}Free{% else %}${{ '%.2f'|format(city_prices.museum_entry) }}{% endif %}</span>
+                    </div>
+                    {% if city_prices.day_tour %}
+                    <div class="pg-row">
+                        <span class="pg-label">Half-day organized tour</span>
+                        <span class="pg-val">${{ city_prices.day_tour|int }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="pg-row">
+                        <span class="pg-label">Cinema ticket</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.cinema_ticket) }}</span>
+                    </div>
+                    {% if city_prices.gym_day %}
+                    <div class="pg-row">
+                        <span class="pg-label">Gym day pass</span>
+                        <span class="pg-val">${{ city_prices.gym_day|int }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="pg-row">
+                        <span class="pg-label">Tourist SIM card (1 week)</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.sim_week) }}</span>
+                    </div>
+                    {% if city_prices.laundry_load %}
+                    <div class="pg-row">
+                        <span class="pg-label">Laundry per load</span>
+                        <span class="pg-val">${{ '%.2f'|format(city_prices.laundry_load) }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Budget tiers -->
+        <div class="budget-tiers">
+            <h3 class="budget-tiers-title">Estimated Daily Budget (excl. accommodation &amp; flights)</h3>
+            <div class="budget-tiers-grid">
+                <div class="budget-tier tier-budget">
+                    <span class="tier-icon">&#127987;</span>
+                    <span class="tier-name">Budget</span>
+                    <span class="tier-val">${{ city_prices.budget_day|int }}<small>/day</small></span>
+                    <span class="tier-desc">Hostels, street food, local transit</span>
+                </div>
+                <div class="budget-tier tier-mid">
+                    <span class="tier-icon">&#9996;</span>
+                    <span class="tier-name">Mid-range</span>
+                    <span class="tier-val">${{ city_prices.midrange_day|int }}<small>/day</small></span>
+                    <span class="tier-desc">3-star hotels, sit-down restaurants, Uber</span>
+                </div>
+                <div class="budget-tier tier-comfort">
+                    <span class="tier-icon">&#10024;</span>
+                    <span class="tier-name">Comfort</span>
+                    <span class="tier-val">${{ (city_prices.midrange_day * 1.8)|int }}<small>/day</small></span>
+                    <span class="tier-desc">4-star hotels, fine dining, day tours</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
 </section>
 {% endblock %}
 
 {% block scripts %}
 <script>
+window.TRIPREAL_CONTEXT = { page: 'city', city: '{{ city.city }}', origin: '{{ origin }}' };
 const cityData = {
     flight: {{ city.flight_price }},
     hotel: {{ city.avg_hotel_per_night_usd }},
@@ -197,5 +463,61 @@ const cityData = {
     currency: "{{ city.currency }}",
     rate: {{ city.rate_per_usd }}
 };
+
+{% if origin %}
+const ORIGIN_CITY = "{{ origin }}";
+const DEST_CITY = "{{ city.city }}";
+
+function setDefaultDate() {
+    const d = new Date();
+    d.setDate(d.getDate() + 30);
+    document.getElementById('flightDate').value = d.toISOString().split('T')[0];
+}
+
+function loadLiveFlights() {
+    const date = document.getElementById('flightDate').value;
+    const el = document.getElementById('flightResults');
+    el.innerHTML = '<div class="flights-loading">Searching Trip.com for live prices...</div>';
+    fetch(`/api/flight-search?origin=${encodeURIComponent(ORIGIN_CITY)}&destination=${encodeURIComponent(DEST_CITY)}&date=${date}`)
+        .then(r => r.json())
+        .then(data => {
+            const price = data.price_usd ? `$${data.price_usd.toLocaleString()}` : 'N/A';
+            const sourceNote = data.price_source === 'trip.com' ? 'from Trip.com' : 'estimated avg';
+            const directClass = data.is_direct ? 'fp-tag-direct' : 'fp-tag-stops';
+            const stopsLabel = data.stops_label || '—';
+            const duration = data.duration_est || '—';
+
+            el.innerHTML = `
+                <div class="fp-stats">
+                    <div class="fp-stat">
+                        <div class="fp-stat-label">Est. Price</div>
+                        <div class="fp-stat-val">
+                            <span class="fp-price">${price}</span>
+                            <span class="fp-price-note">${sourceNote}</span>
+                        </div>
+                    </div>
+                    <div class="fp-stat">
+                        <div class="fp-stat-label">Direct Flight</div>
+                        <div class="fp-stat-val">
+                            <span class="fp-tag ${directClass}">${stopsLabel}</span>
+                        </div>
+                    </div>
+                    <div class="fp-stat">
+                        <div class="fp-stat-label">Est. Duration</div>
+                        <div class="fp-stat-val fp-dur">${duration}</div>
+                    </div>
+                    <div class="fp-stat fp-stat-action">
+                        <a class="fp-book-btn" href="${data.trip_url}" target="_blank" rel="noopener">Search on Kayak</a>
+                    </div>
+                </div>`;
+        })
+        .catch(() => {
+            el.innerHTML = '<div class="flights-fallback">Could not load flight data. Please try again.</div>';
+        });
+}
+
+setDefaultDate();
+loadLiveFlights();
+{% endif %}
 </script>
 {% endblock %}

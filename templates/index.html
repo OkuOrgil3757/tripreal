@@ -3,30 +3,69 @@
 
 {% block content %}
 <section class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">60 Destinations &middot; Real Travel Costs</div>
     <h1 class="hero-title">What does a trip <em>really</em> cost?</h1>
-    <p class="hero-subtitle">Compare the true daily costs of {{ cities|length }} destinations across 5 regions. Flight, hotel, food, transport — all in one view.</p>
+    <p class="hero-subtitle">Compare actual daily costs across {{ cities|length }} destinations — flights, hotels, food, and transport.</p>
 
-    <form class="quick-compare" id="tripSearchForm">
+    <div class="quick-compare" id="tripSearchForm">
         <div class="quick-compare-fields">
-            <select id="searchOrigin" class="input">
-                <option value="" disabled selected>Where are you flying from?</option>
-                {% for city in cities %}
-                <option value="{{ city.city }}">{{ city.city }}, {{ city.country }}</option>
-                {% endfor %}
-            </select>
-            <span class="quick-compare-arrow">&#10132;</span>
-            <select id="searchDest" class="input" required>
-                <option value="" disabled selected>Where to?</option>
-                {% for city in cities %}
-                <option value="{{ city.city }}">{{ city.city }}, {{ city.country }}</option>
-                {% endfor %}
-            </select>
-            <input type="number" id="searchDays" value="7" min="1" max="30" class="input input-days" placeholder="Days">
-            <span class="days-hint">nights</span>
-            <button type="submit" class="btn btn-primary">See Trip Costs</button>
+            <div class="qc-field">
+                <label class="qc-label">From</label>
+                <select id="searchOrigin" class="input" onchange="onCityChange()">
+                    <option value="" disabled selected>Departure city</option>
+                    {% for city in cities %}
+                    <option value="{{ city.city }}">{{ city.city }}, {{ city.country }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <span class="quick-compare-arrow">&#8594;</span>
+            <div class="qc-field">
+                <label class="qc-label">To</label>
+                <select id="searchDest" class="input" onchange="onCityChange()">
+                    <option value="" disabled selected>Destination city</option>
+                    {% for city in cities %}
+                    <option value="{{ city.city }}">{{ city.city }}, {{ city.country }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="qc-field">
+                <label class="qc-label">Date</label>
+                <input type="date" id="searchDate" class="input">
+            </div>
+            <div class="qc-field">
+                <label class="qc-label">Nights</label>
+                <input type="number" id="searchDays" value="7" min="1" max="30" class="input input-days">
+            </div>
+        </div>
+        <div class="quick-compare-actions">
+            <button class="btn btn-primary" onclick="goToTrip()">See Trip Costs</button>
+            <button class="btn btn-secondary" onclick="searchFlight()">Search Flights</button>
         </div>
         <p class="quick-compare-hint">Or <a href="{{ url_for('compare') }}">compare multiple cities</a></p>
-    </form>
+    </div>
+
+    <div id="flightPanel" class="flight-panel" style="display:none"></div>
+
+    <div class="hero-stats">
+        <div class="hero-stat-item">
+            <span class="hstat-num">{{ cities|length }}</span>
+            <span class="hstat-label">Destinations</span>
+        </div>
+        <div class="hero-stat-item">
+            <span class="hstat-num">1,492</span>
+            <span class="hstat-label">Flight Routes</span>
+        </div>
+        <div class="hero-stat-item">
+            <span class="hstat-num">370+</span>
+            <span class="hstat-label">Local Activities</span>
+        </div>
+        <div class="hero-stat-item">
+            <span class="hstat-num">Free</span>
+            <span class="hstat-label">Always</span>
+        </div>
+    </div>
+  </div>
 </section>
 
 <section class="section">
@@ -45,7 +84,7 @@
         <h3 class="region-title">{{ region_name }}</h3>
         <div class="city-grid">
             {% for city in region_cities|sort(attribute='total_7') %}
-            <a href="{{ url_for('city_detail', city_name=city.city) }}" class="city-card">
+            <a href="{{ url_for('city_detail', city_name=city.city) }}" class="city-card {% if city.total_7 < 1500 %}budget-card{% elif city.total_7 < 2200 %}midrange-card{% else %}luxury-card{% endif %}">
                 <div class="city-card-header">
                     <div class="city-card-title-row">
                         <h3 class="city-card-name">{{ city.city }}</h3>
@@ -59,18 +98,25 @@
                         <span class="cost-value">${{ city.avg_hotel_per_night_usd|int }}</span>
                     </div>
                     <div class="city-card-row">
-                        <span class="cost-label">Food/day</span>
-                        <span class="cost-value">${{ city.avg_food_per_day_usd|int }}</span>
+                        <span class="cost-label">Cheap meal</span>
+                        <span class="cost-value">{% if city.meal_cheap %}${{ '%.2f'|format(city.meal_cheap) }}{% else %}${{ city.avg_food_per_day_usd|int }}/day{% endif %}</span>
                     </div>
                     <div class="city-card-row">
-                        <span class="cost-label">Transport/day</span>
-                        <span class="cost-value">${{ city.avg_transport_per_day_usd|int }}</span>
+                        <span class="cost-label">Budget/day</span>
+                        <span class="cost-value">{% if city.budget_day %}${{ city.budget_day|int }}{% else %}${{ city.avg_food_per_day_usd|int }}{% endif %}</span>
                     </div>
                 </div>
                 <div class="city-card-total {% if city.total_7 < 1500 %}budget{% elif city.total_7 < 2200 %}midrange{% else %}expensive{% endif %}">
                     <span class="total-label">7-night estimate</span>
                     <span class="total-value">${{ '{:,}'.format(city.total_7|int) }}</span>
                 </div>
+                {% if city.visa_required is not none %}
+                <div class="city-card-visa">
+                    {% if city.visa_required == 0 %}<span class="card-visa-tag visa-free">&#9989; Visa-free</span>
+                    {% elif city.visa_required == 3 %}<span class="card-visa-tag visa-voa">&#128203; Visa on arrival ${{ city.visa_cost_usd|int }}</span>
+                    {% else %}<span class="card-visa-tag visa-req">&#128203; Visa required{% if city.visa_cost_usd %} ~${{ city.visa_cost_usd|int }}{% endif %}</span>{% endif %}
+                </div>
+                {% endif %}
             </a>
             {% endfor %}
         </div>
@@ -81,15 +127,89 @@
 
 {% block scripts %}
 <script>
-document.getElementById('tripSearchForm').addEventListener('submit', function(e) {
-    e.preventDefault();
+// Default date = 30 days from today
+(function() {
+    const d = new Date();
+    d.setDate(d.getDate() + 30);
+    document.getElementById('searchDate').value = d.toISOString().split('T')[0];
+})();
+
+function goToTrip() {
     const origin = document.getElementById('searchOrigin').value;
-    const dest = document.getElementById('searchDest').value;
-    const days = document.getElementById('searchDays').value;
-    if (!dest) return;
+    const dest   = document.getElementById('searchDest').value;
+    const days   = document.getElementById('searchDays').value;
+    if (!dest) { alert('Please select a destination.'); return; }
     let url = '/city/' + encodeURIComponent(dest) + '?days=' + days;
     if (origin) url += '&origin=' + encodeURIComponent(origin);
     window.location.href = url;
-});
+}
+
+function onCityChange() {
+    const origin = document.getElementById('searchOrigin').value;
+    const dest   = document.getElementById('searchDest').value;
+    if (origin && dest && origin !== dest) searchFlight();
+}
+
+// UNUSED legacy stub kept so nothing breaks
+
+function searchFlight() {
+    const origin = document.getElementById('searchOrigin').value;
+    const dest   = document.getElementById('searchDest').value;
+    const date   = document.getElementById('searchDate').value;
+    if (!origin || !dest) { alert('Please select both cities.'); return; }
+    if (origin === dest) { alert('Origin and destination must be different.'); return; }
+
+    const panel = document.getElementById('flightPanel');
+    panel.style.display = 'block';
+    panel.innerHTML = '<div class="fp-loading"><span class="fp-spinner"></span> Looking up flight info...</div>';
+
+    fetch('/api/flight-search?' + new URLSearchParams({ origin, destination: dest, date }))
+        .then(r => r.json())
+        .then(renderFlightPanel)
+        .catch(() => {
+            panel.innerHTML = '<div class="fp-error">Could not load flight data. Please try again.</div>';
+        });
+}
+
+function renderFlightPanel(d) {
+    const panel = document.getElementById('flightPanel');
+    if (!d || d.error) { panel.innerHTML = '<div class="fp-error">No results found.</div>'; return; }
+
+    const price = d.price_usd
+        ? `<span class="fp-price">$${d.price_usd.toLocaleString()}</span><span class="fp-price-note">${d.price_source === 'trip.com' ? 'from Trip.com' : 'estimated avg'}</span>`
+        : '<span class="fp-price-note">Price unavailable</span>';
+
+    const directClass = d.is_direct ? 'fp-tag-direct' : 'fp-tag-stops';
+
+    panel.innerHTML = `
+        <div class="fp-row">
+            <div class="fp-route-line">
+                <span class="fp-city">${d.origin}</span>
+                <span class="fp-iata">${d.origin_iata}</span>
+                <span class="fp-arrow">&#8594;</span>
+                <span class="fp-city">${d.destination}</span>
+                <span class="fp-iata">${d.dest_iata}</span>
+                <span class="fp-date">${d.date}</span>
+            </div>
+            <div class="fp-stats">
+                <div class="fp-stat">
+                    <div class="fp-stat-label">Est. Price</div>
+                    <div class="fp-stat-val">${price}</div>
+                </div>
+                <div class="fp-stat">
+                    <div class="fp-stat-label">Direct Flight</div>
+                    <div class="fp-stat-val"><span class="fp-tag ${directClass}">${d.stops_label}</span></div>
+                </div>
+                <div class="fp-stat">
+                    <div class="fp-stat-label">Est. Duration</div>
+                    <div class="fp-stat-val fp-dur">${d.duration_est}</div>
+                </div>
+                <div class="fp-stat fp-stat-action">
+                    <a class="fp-book-btn" href="${d.trip_url}" target="_blank" rel="noopener">Search on Kayak</a>
+                </div>
+            </div>
+        </div>
+    `;
+}
 </script>
 {% endblock %}

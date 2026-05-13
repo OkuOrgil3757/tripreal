@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+{% block title %}Plan a Trip — TripReal{% endblock %}
+
+{% block content %}
+
+<!-- Dark hero banner -->
+<div class="itin-hero">
+  <div class="itin-hero-inner">
+    <div class="itin-hero-eyebrow">Multi-City Trip Planner</div>
+    <h1 class="itin-hero-title">Design your perfect route</h1>
+    <p class="itin-hero-sub">Add cities, set nights per stop — get a full cost breakdown with a day-by-day schedule</p>
+    <div class="itin-presets">
+      <span class="itin-presets-label">Try:</span>
+      <button class="itin-preset-btn" onclick="loadPreset(['Bangkok','Singapore','Bali'])">Bangkok → Singapore → Bali</button>
+      <button class="itin-preset-btn" onclick="loadPreset(['Tokyo','Seoul','Shanghai'])">Tokyo → Seoul → Shanghai</button>
+      <button class="itin-preset-btn" onclick="loadPreset(['Paris','Rome','Barcelona'])">Paris → Rome → Barcelona</button>
+    </div>
+  </div>
+</div>
+
+<div class="itin-page-layout">
+
+  <!-- LEFT: Builder -->
+  <div class="itin-builder-wrap">
+    <div class="itin-builder">
+
+      <div class="itin-builder-top">
+        <h2 class="itin-builder-title">Build your route</h2>
+        <span class="itin-stop-count" id="stopCount"></span>
+      </div>
+
+      <!-- Search input -->
+      <div class="itin-search-box">
+        <svg class="itin-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" id="citySearch" class="itin-search-input" placeholder="Search a city to add…" autocomplete="off">
+        <div class="city-dropdown" id="cityDropdown"></div>
+      </div>
+
+      <!-- Timeline stop list -->
+      <div class="itin-stops" id="stopList">
+        <div class="itin-empty">
+          <div class="itin-empty-plane">✈</div>
+          <p class="itin-empty-head">No cities yet</p>
+          <p class="itin-empty-body">Search above or pick a preset route</p>
+        </div>
+      </div>
+
+      <!-- Estimate strip -->
+      <div class="itin-estimate" id="estimateStrip" style="display:none">
+        <span class="itin-est-label">Rough estimate</span>
+        <span class="itin-est-val" id="estimateVal">—</span>
+        <span class="itin-est-note">before full calc</span>
+      </div>
+
+      <!-- Actions -->
+      <button class="btn btn-primary btn-full itin-calc-btn" id="calcBtn" onclick="calculateItinerary()" disabled>
+        Calculate Full Trip Cost
+      </button>
+      <button class="itin-clear-link" onclick="clearAll()" id="clearBtn" style="display:none">Clear all cities</button>
+
+    </div>
+  </div>
+
+  <!-- RIGHT: Results -->
+  <div class="itin-results-wrap">
+
+    <!-- Placeholder shown before first calculation -->
+    <div class="itin-placeholder" id="resultsPlaceholder">
+      <div class="itin-ph-icon">🗺</div>
+      <h3 class="itin-ph-title">Your trip summary will appear here</h3>
+      <p class="itin-ph-body">Add at least 2 cities, then click Calculate</p>
+    </div>
+
+    <!-- Results (hidden until calculated) -->
+    <div id="itineraryResults" style="display:none">
+
+      <!-- 4 stat cards -->
+      <div class="itin-stats" id="itinStats"></div>
+
+      <!-- Budget bars -->
+      <div class="itin-budget-card" id="budgetCard"></div>
+
+      <!-- Tab bar -->
+      <div class="itin-tab-bar">
+        <button class="itin-tab active" onclick="switchTab('summary', this)">Cost Summary</button>
+        <button class="itin-tab" onclick="switchTab('daybyday', this)">Day-by-Day</button>
+      </div>
+
+      <!-- Cost Summary tab -->
+      <div id="tab-summary">
+        <div id="legCards"></div>
+      </div>
+
+      <!-- Day-by-Day tab -->
+      <div id="tab-daybyday" style="display:none">
+        <div id="dayCards"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+const ALL_CITIES = {{ cities | map(attribute='city') | list | tojson }};
+let stops = [];
+let selectedCity = null;
+
+// ── Presets ──────────────────────────────────────────────────────────────────
+function loadPreset(cities) {
+  stops = cities.map(c => ({ name: c, nights: 3 }));
+  renderStops();
+  calculateItinerary();
+}
+
+// ── City Search ───────────────────────────────────────────────────────────────
+document.getElementById('citySearch').addEventListener('input', function() {
+  const q = this.value.trim().toLowerCase();
+  const dd = document.getElementById('cityDropdown');
+  if (!q) { dd.style.display = 'none'; return; }
+  const matches = ALL_CITIES.filter(c => c.toLowerCase().includes(q)).slice(0, 8);
+  if (!matches.length) { dd.style.display = 'none'; return; }
+  dd.innerHTML = matches.map(c => `<div class="city-dd-item" onclick="selectCity('${c}')">${c}</div>`).join('');
+  dd.style.display = 'block';
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.itin-search-box'))
+    document.getElementById('cityDropdown').style.display = 'none';
+});
+
+document.getElementById('citySearch').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && selectedCity) doAdd();
+});
+
+function selectCity(c) {
+  selectedCity = c;
+  document.getElementById('citySearch').value = c;
+  document.getElementById('cityDropdown').style.display = 'none';
+  doAdd();
+}
+
+function doAdd() {
+  if (!selectedCity) return;
+  if (!stops.some(s => s.name === selectedCity)) {
+    stops.push({ name: selectedCity, nights: 3 });
+    renderStops();
+  }
+  document.getElementById('citySearch').value = '';
+  selectedCity = null;
+}
+
+// ── Stop management ───────────────────────────────────────────────────────────
+function removeStop(i) { stops.splice(i, 1); renderStops(); }
+function adjustNights(i, d) {
+  stops[i].nights = Math.max(1, Math.min(30, stops[i].nights + d));
+  renderStops();
+}
+function clearAll() {
+  stops = [];
+  renderStops();
+  document.getElementById('itineraryResults').style.display = 'none';
+  document.getElementById('resultsPlaceholder').style.display = '';
+}
+
+function renderStops() {
+  const list = document.getElementById('stopList');
+  const btn  = document.getElementById('calcBtn');
+  const cnt  = document.getElementById('stopCount');
+  const clr  = document.getElementById('clearBtn');
+  const est  = document.getElementById('estimateStrip');
+
+  cnt.textContent = stops.length ? `${stops.length} cit${stops.length > 1 ? 'ies' : 'y'}` : '';
+  clr.style.display = stops.length ? '' : 'none';
+
+  if (!stops.length) {
+    list.innerHTML = `<div class="itin-empty">
+      <div class="itin-empty-plane">✈</div>
+      <p class="itin-empty-head">No cities yet</p>
+      <p class="itin-empty-body">Search above or pick a preset route</p>
+    </div>`;
+    btn.disabled = true;
+    est.style.display = 'none';
+    return;
+  }
+
+  const totalNights = stops.slice(1).reduce((s, st) => s + st.nights, 0);
+
+  list.innerHTML = stops.map((s, i) => `
+    <div class="itin-stop-row">
+      <div class="itin-stop-timeline">
+        <div class="itin-tl-dot ${i === 0 ? 'tl-start' : i === stops.length-1 ? 'tl-end' : 'tl-mid'}"></div>
+        ${i < stops.length - 1 ? '<div class="itin-tl-line"></div>' : ''}
+      </div>
+      <div class="itin-stop-card">
+        <div class="itin-stop-main">
+          <span class="itin-stop-name">${s.name}</span>
+          ${i === 0 ? '<span class="itin-dep-tag">Departure</span>' : ''}
+          <button class="itin-del-btn" onclick="removeStop(${i})">✕</button>
+        </div>
+        ${i > 0 ? `
+        <div class="itin-nights-row">
+          <span class="itin-nights-label">Stay duration</span>
+          <div class="itin-nights-ctrl">
+            <button class="itin-n-btn" onclick="adjustNights(${i}, -1)">−</button>
+            <span class="itin-n-val">${s.nights} nights</span>
+            <button class="itin-n-btn" onclick="adjustNights(${i}, 1)">+</button>
+          </div>
+        </div>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  btn.disabled = stops.length < 2;
+
+  if (stops.length >= 2) {
+    est.style.display = 'flex';
+    const rough = totalNights * 130;
+    document.getElementById('estimateVal').textContent = `~$${rough.toLocaleString()}`;
+  } else {
+    est.style.display = 'none';
+  }
+}
+
+// ── Calculate ─────────────────────────────────────────────────────────────────
+function calculateItinerary() {
+  if (stops.length < 2) return;
+  const btn = document.getElementById('calcBtn');
+  btn.textContent = 'Calculating…';
+  btn.disabled = true;
+
+  fetch('/api/itinerary', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cities: stops }),
+  })
+  .then(r => r.json())
+  .then(data => { renderResults(data); btn.textContent = 'Recalculate'; btn.disabled = false; })
+  .catch(() => { alert('Error. Please try again.'); btn.textContent = 'Calculate Full Trip Cost'; btn.disabled = false; });
+}
+
+// ── Tab switch ────────────────────────────────────────────────────────────────
+function switchTab(tab, el) {
+  document.querySelectorAll('.itin-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-summary').style.display  = tab === 'summary'  ? '' : 'none';
+  document.getElementById('tab-daybyday').style.display = tab === 'daybyday' ? '' : 'none';
+}
+
+// ── Icons ─────────────────────────────────────────────────────────────────────
+const ICONS = { Sightseeing:'🏛', Culture:'🎭', Food:'🍜', Shopping:'🛍', Adventure:'⛰', Entertainment:'🎪', Nature:'🌿' };
+function icon(cat) { return ICONS[cat] || '📍'; }
+
+// ── Render results ────────────────────────────────────────────────────────────
+const LEG_COLORS = ['#2563eb','#e63946','#2a9d8f','#f59e0b','#7c3aed'];
+
+function renderResults(data) {
+  document.getElementById('resultsPlaceholder').style.display = 'none';
+  document.getElementById('itineraryResults').style.display  = '';
+
+  const flightT = data.legs.reduce((s,l) => s + l.flight_usd, 0);
+  const hotelT  = data.legs.reduce((s,l) => s + l.hotel_total, 0);
+  const foodT   = data.legs.reduce((s,l) => s + l.food_total, 0);
+  const transT  = data.legs.reduce((s,l) => s + l.transport_total, 0);
+  const avgNight = Math.round(data.total_usd / (data.total_nights || 1));
+
+  // Stats
+  document.getElementById('itinStats').innerHTML = `
+    <div class="itin-stat highlight">
+      <span class="istat-label">Total Cost</span>
+      <span class="istat-val">$${data.total_usd.toLocaleString()}</span>
+    </div>
+    <div class="itin-stat">
+      <span class="istat-label">Total Nights</span>
+      <span class="istat-val">${data.total_nights}</span>
+    </div>
+    <div class="itin-stat">
+      <span class="istat-label">Destinations</span>
+      <span class="istat-val">${stops.length}</span>
+    </div>
+    <div class="itin-stat">
+      <span class="istat-label">Avg / Night</span>
+      <span class="istat-val">$${avgNight}</span>
+    </div>
+  `;
+
+  // Budget bars
+  const t = data.total_usd || 1;
+  const bars = [
+    { label: 'Flights',   val: flightT, color: '#2563eb' },
+    { label: 'Hotels',    val: hotelT,  color: '#e63946' },
+    { label: 'Food',      val: foodT,   color: '#f59e0b' },
+    { label: 'Transport', val: transT,  color: '#2a9d8f' },
+  ];
+  document.getElementById('budgetCard').innerHTML = `
+    <div class="itin-bc-head">
+      <span class="itin-bc-title">Cost Breakdown</span>
+      <span class="itin-bc-total">$${data.total_usd.toLocaleString()} total</span>
+    </div>
+    <div class="itin-bc-stacked">
+      ${bars.map(b => `<div class="itin-bc-seg" style="width:${Math.max(2,Math.round(b.val/t*100))}%;background:${b.color}" title="${b.label}: $${b.val.toLocaleString()}"></div>`).join('')}
+    </div>
+    <div class="itin-bc-legend">
+      ${bars.map(b => `
+        <div class="itin-bc-item">
+          <span class="itin-bc-dot" style="background:${b.color}"></span>
+          <span class="itin-bc-lbl">${b.label}</span>
+          <span class="itin-bc-amt">$${Math.round(b.val).toLocaleString()}</span>
+          <span class="itin-bc-pct">${Math.round(b.val/t*100)}%</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  // Leg cards
+  document.getElementById('legCards').innerHTML = data.legs.map((leg, i) => {
+    const c = LEG_COLORS[i % LEG_COLORS.length];
+    return `
+    <div class="itin-leg" style="--lc:${c}">
+      <div class="itin-leg-stripe"></div>
+      <div class="itin-leg-content">
+        <div class="itin-leg-top">
+          <div class="itin-leg-route">
+            <span class="itin-leg-from">${leg.from}</span>
+            <svg width="20" height="14" viewBox="0 0 20 14" fill="none" xmlns="http://www.w3.org/2000/svg" class="itin-leg-arrow-svg"><path d="M1 7h18M13 1l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="itin-leg-to">${leg.to}</span>
+            <span class="itin-leg-nights-badge">${leg.nights}n</span>
+          </div>
+          <span class="itin-leg-sum">$${leg.leg_total.toLocaleString()}</span>
+        </div>
+        ${leg.visa_warning ? `<div class="itin-visa-warn">⚠ ${leg.visa_warning}</div>` : ''}
+        <div class="itin-cost-grid">
+          <div class="itin-cost-cell" style="--cc:#2563eb">
+            <span class="icc-icon">✈</span>
+            <span class="icc-label">Flight</span>
+            <span class="icc-val">$${Math.round(leg.flight_usd).toLocaleString()}</span>
+          </div>
+          <div class="itin-cost-cell" style="--cc:#e63946">
+            <span class="icc-icon">🏨</span>
+            <span class="icc-label">Hotel</span>
+            <span class="icc-val">$${Math.round(leg.hotel_total).toLocaleString()}</span>
+          </div>
+          <div class="itin-cost-cell" style="--cc:#f59e0b">
+            <span class="icc-icon">🍜</span>
+            <span class="icc-label">Food</span>
+            <span class="icc-val">$${Math.round(leg.food_total).toLocaleString()}</span>
+          </div>
+          <div class="itin-cost-cell" style="--cc:#2a9d8f">
+            <span class="icc-icon">🚌</span>
+            <span class="icc-label">Transit</span>
+            <span class="icc-val">$${Math.round(leg.transport_total).toLocaleString()}</span>
+          </div>
+        </div>
+        <div class="itin-leg-footer">
+          <a class="itin-kayak-btn" href="${leg.kayak_url || '#'}" target="_blank" rel="noopener">Search flights on Kayak →</a>
+          <a class="itin-r2r-link" href="${leg.rome2rio_url}" target="_blank" rel="noopener">All transport options</a>
+        </div>
+      </div>
+    </div>`;
+  }).join('') + `
+    <div class="itin-grand">
+      <div>
+        <div class="itin-grand-label">Grand Total</div>
+        <div class="itin-grand-sub">${data.total_nights} nights across ${stops.length} cities</div>
+      </div>
+      <div class="itin-grand-amt">$${data.total_usd.toLocaleString()}</div>
+    </div>`;
+
+  // Day-by-day
+  let html = '';
+  let day = 1;
+  data.legs.forEach((leg, li) => {
+    const c = LEG_COLORS[li % LEG_COLORS.length];
+    html += `<div class="dbd-city-bar" style="background:${c}">
+      <span class="dbd-city-name">${leg.to}</span>
+      <span class="dbd-city-dur">${leg.nights} nights</span>
+    </div>`;
+    leg.days.forEach(d => {
+      const dayCost = Math.round(d.hotel_per_night + d.food_per_day + d.transport_per_day);
+      html += `<div class="dbd-day-block">
+        <div class="dbd-day-label-row">
+          <span class="dbd-day-badge" style="background:${c}">Day ${day}</span>
+          <span class="dbd-day-est">~$${dayCost} estimated</span>
+        </div>
+        <div class="dbd-acts">
+          ${Object.entries(d.activities).map(([slot, act]) => act ? `
+          <div class="dbd-act-card">
+            <div class="dbd-slot-pill">${slot}</div>
+            <span class="dbd-act-ico">${icon(act.category)}</span>
+            <div class="dbd-act-text">
+              <span class="dbd-act-name">${act.name}</span>
+              <span class="dbd-act-desc">${act.description}</span>
+            </div>
+            <div class="dbd-act-right">
+              <span class="dbd-act-price ${act.cost_usd > 0 ? 'paid' : 'free'}">${act.cost_usd > 0 ? '$'+act.cost_usd : 'Free'}</span>
+              ${act.duration_hours ? `<span class="dbd-act-time">${act.duration_hours}h</span>` : ''}
+            </div>
+          </div>` : '').join('')}
+        </div>
+        <div class="dbd-daily-costs">
+          <span style="color:#e63946">🏨 $${d.hotel_per_night}/night</span>
+          <span style="color:#f59e0b">🍜 $${d.food_per_day}/day</span>
+          <span style="color:#2a9d8f">🚌 $${d.transport_per_day}/day</span>
+        </div>
+      </div>`;
+      day++;
+    });
+  });
+  document.getElementById('dayCards').innerHTML = html;
+
+  document.getElementById('itineraryResults').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+{% endblock %}

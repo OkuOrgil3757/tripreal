@@ -1,137 +1,544 @@
 {% extends "base.html" %}
-{% block title %}Submit Costs{% endblock %}
+{% block title %}Share Travel Costs — TripReal{% endblock %}
 
 {% block content %}
 <section class="section">
-    <h1 class="page-title">Share Your Travel Costs</h1>
-    <p class="section-subtitle">Help fellow travelers with real prices. Fill in what you know — every field is optional except the city.</p>
+    <h1 class="page-title">Share Your Real Costs</h1>
+    <p class="section-subtitle">{{ total_submissions }} travelers have contributed. Add your prices — every field is optional except the city.</p>
 
-    <div class="submit-layout-full">
-        <form method="POST" action="{{ url_for('submit') }}" class="submit-form-wide">
-            <div class="form-group">
-                <label for="city">City *</label>
-                <select name="city" id="city" class="input" required>
-                    <option value="" disabled selected>Select a city</option>
-                    {% for c in cities %}
-                    <option value="{{ c.city }}">{{ c.city }}, {{ c.country }}</option>
-                    {% endfor %}
-                </select>
-            </div>
+    <div class="submit-main-layout">
 
-            <div class="form-section">
-                <h3 class="form-section-title">&#127968; Accommodation</h3>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="hotel">Hotel per night (USD)</label>
-                        <input type="number" name="hotel" id="hotel" class="input" min="0" step="0.01" placeholder="e.g. 48">
-                    </div>
-                    <div class="form-group">
-                        <label for="hostel">Hostel per night (USD)</label>
-                        <input type="number" name="hostel" id="hostel" class="input" min="0" step="0.01" placeholder="e.g. 15">
-                    </div>
-                    <div class="form-group">
-                        <label for="airbnb">Airbnb per night (USD)</label>
-                        <input type="number" name="airbnb" id="airbnb" class="input" min="0" step="0.01" placeholder="e.g. 40">
-                    </div>
+        <!-- ── Left: Form ── -->
+        <div class="submit-form-col">
+
+            <!-- Progress bar -->
+            <div class="submit-progress-card">
+                <div class="progress-header">
+                    <span class="progress-label">Fields filled</span>
+                    <span class="progress-count" id="progressCount">0 / 17</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+                </div>
+                <div class="progress-sections">
+                    <span class="prog-sec" data-sec="accommodation">&#127968; Accommodation <span class="sec-dot" id="dot-accom">0/3</span></span>
+                    <span class="prog-sec" data-sec="food">&#127860; Food <span class="sec-dot" id="dot-food">0/6</span></span>
+                    <span class="prog-sec" data-sec="transport">&#128652; Transport <span class="sec-dot" id="dot-transport">0/5</span></span>
+                    <span class="prog-sec" data-sec="general">&#127758; General <span class="sec-dot" id="dot-general">0/3</span></span>
                 </div>
             </div>
 
-            <div class="form-section">
-                <h3 class="form-section-title">&#127860; Food &amp; Drinks</h3>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="cheap_meal">Cheap meal (USD)</label>
-                        <input type="number" name="cheap_meal" id="cheap_meal" class="input" min="0" step="0.01" placeholder="e.g. 5">
+            <form method="POST" action="{{ url_for('submit') }}" class="submit-form-new" id="submitForm">
+
+                <!-- City + Context -->
+                <div class="submit-section" id="sec-context">
+                    <div class="submit-section-header">
+                        <span class="submit-sec-icon">&#127759;</span>
+                        <h3 class="submit-sec-title">Where &amp; When</h3>
                     </div>
-                    <div class="form-group">
-                        <label for="restaurant_meal">Restaurant meal for 2 (USD)</label>
-                        <input type="number" name="restaurant_meal" id="restaurant_meal" class="input" min="0" step="0.01" placeholder="e.g. 30">
-                    </div>
-                    <div class="form-group">
-                        <label for="street_food">Street food (USD)</label>
-                        <input type="number" name="street_food" id="street_food" class="input" min="0" step="0.01" placeholder="e.g. 2">
-                    </div>
-                    <div class="form-group">
-                        <label for="coffee">Coffee (USD)</label>
-                        <input type="number" name="coffee" id="coffee" class="input" min="0" step="0.01" placeholder="e.g. 3">
-                    </div>
-                    <div class="form-group">
-                        <label for="beer">Beer at a bar (USD)</label>
-                        <input type="number" name="beer" id="beer" class="input" min="0" step="0.01" placeholder="e.g. 4">
-                    </div>
-                    <div class="form-group">
-                        <label for="water">Water bottle 1.5L (USD)</label>
-                        <input type="number" name="water" id="water" class="input" min="0" step="0.01" placeholder="e.g. 1">
+                    <div class="submit-section-body">
+                        <div class="form-row-3">
+                            <div class="form-group required-group">
+                                <label for="city">City <span class="req-star">*</span></label>
+                                <select name="city" id="city" class="input" required>
+                                    <option value="" disabled selected>Select a city</option>
+                                    {% for c in cities %}
+                                    <option value="{{ c.city }}">{{ c.city }}, {{ c.country }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="trip_month">When did you visit?</label>
+                                <select name="trip_month" id="trip_month" class="input">
+                                    <option value="">Month / year (optional)</option>
+                                    <option>Jan 2026</option><option>Dec 2025</option>
+                                    <option>Nov 2025</option><option>Oct 2025</option>
+                                    <option>Sep 2025</option><option>Aug 2025</option>
+                                    <option>Jul 2025</option><option>Jun 2025</option>
+                                    <option>May 2025</option><option>Apr 2025</option>
+                                    <option>Mar 2025</option><option>Feb 2025</option>
+                                    <option>Jan 2025</option><option>2024</option>
+                                    <option>2023 or earlier</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="trip_style">Travel style</label>
+                                <select name="trip_style" id="trip_style" class="input">
+                                    <option value="">Style (optional)</option>
+                                    <option value="budget">&#127987; Budget / backpacker</option>
+                                    <option value="midrange">&#9996; Mid-range</option>
+                                    <option value="comfort">&#10024; Comfort / 4-star</option>
+                                    <option value="luxury">&#128142; Luxury</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div class="form-section">
-                <h3 class="form-section-title">&#128652; Transport</h3>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="bus_ticket">Single bus/metro ticket (USD)</label>
-                        <input type="number" name="bus_ticket" id="bus_ticket" class="input" min="0" step="0.01" placeholder="e.g. 0.80">
+                <!-- Accommodation -->
+                <div class="submit-section" id="sec-accommodation">
+                    <div class="submit-section-header">
+                        <span class="submit-sec-icon">&#127968;</span>
+                        <h3 class="submit-sec-title">Accommodation <span class="sec-count" id="cnt-accom"></span></h3>
+                        <button type="button" class="sec-toggle" data-sec="accom">&#8964;</button>
                     </div>
-                    <div class="form-group">
-                        <label for="taxi_start">Taxi flag drop / start (USD)</label>
-                        <input type="number" name="taxi_start" id="taxi_start" class="input" min="0" step="0.01" placeholder="e.g. 1.00">
-                    </div>
-                    <div class="form-group">
-                        <label for="taxi_km">Taxi per kilometer (USD)</label>
-                        <input type="number" name="taxi_km" id="taxi_km" class="input" min="0" step="0.01" placeholder="e.g. 0.50">
-                    </div>
-                    <div class="form-group">
-                        <label for="grab_ride">Grab/Uber average ride (USD)</label>
-                        <input type="number" name="grab_ride" id="grab_ride" class="input" min="0" step="0.01" placeholder="e.g. 4">
-                    </div>
-                    <div class="form-group">
-                        <label for="transport_daily">Total daily transport (USD)</label>
-                        <input type="number" name="transport_daily" id="transport_daily" class="input" min="0" step="0.01" placeholder="e.g. 8">
+                    <div class="submit-section-body" id="body-accom">
+                        <div class="form-row-3">
+                            <div class="form-group">
+                                <label for="hotel">Hotel per night (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="hotel" id="hotel" class="input track-field" min="0" step="0.01" placeholder="e.g. 48" data-field="hotel" data-section="accom">
+                                    <span class="compare-badge" id="cmp-hotel"></span>
+                                </div>
+                                <span class="field-baseline" id="base-hotel"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="hostel">Hostel dorm per night (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="hostel" id="hostel" class="input track-field" min="0" step="0.01" placeholder="e.g. 15" data-field="hostel" data-section="accom">
+                                    <span class="compare-badge" id="cmp-hostel"></span>
+                                </div>
+                                <span class="field-baseline" id="base-hostel"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="airbnb">Airbnb private room (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="airbnb" id="airbnb" class="input track-field" min="0" step="0.01" placeholder="e.g. 40" data-field="airbnb" data-section="accom">
+                                    <span class="compare-badge" id="cmp-airbnb"></span>
+                                </div>
+                                <span class="field-baseline" id="base-airbnb"></span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div class="form-section">
-                <h3 class="form-section-title">&#127758; General</h3>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="sim_card">SIM card / data per week (USD)</label>
-                        <input type="number" name="sim_card" id="sim_card" class="input" min="0" step="0.01" placeholder="e.g. 5">
+                <!-- Food & Drinks -->
+                <div class="submit-section" id="sec-food">
+                    <div class="submit-section-header">
+                        <span class="submit-sec-icon">&#127860;</span>
+                        <h3 class="submit-sec-title">Food &amp; Drinks <span class="sec-count" id="cnt-food"></span></h3>
+                        <button type="button" class="sec-toggle" data-sec="food">&#8964;</button>
                     </div>
-                    <div class="form-group">
-                        <label for="laundry">Laundry per load (USD)</label>
-                        <input type="number" name="laundry" id="laundry" class="input" min="0" step="0.01" placeholder="e.g. 3">
-                    </div>
-                    <div class="form-group">
-                        <label for="attraction">Attraction entry avg (USD)</label>
-                        <input type="number" name="attraction" id="attraction" class="input" min="0" step="0.01" placeholder="e.g. 10">
+                    <div class="submit-section-body" id="body-food">
+                        <div class="form-row-3">
+                            <div class="form-group">
+                                <label for="cheap_meal">Cheap restaurant meal (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="cheap_meal" id="cheap_meal" class="input track-field" min="0" step="0.01" placeholder="e.g. 5" data-field="cheap_meal" data-section="food">
+                                    <span class="compare-badge" id="cmp-cheap_meal"></span>
+                                </div>
+                                <span class="field-baseline" id="base-cheap_meal"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="restaurant_meal">Restaurant meal for 2 (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="restaurant_meal" id="restaurant_meal" class="input track-field" min="0" step="0.01" placeholder="e.g. 30" data-field="restaurant_meal" data-section="food">
+                                    <span class="compare-badge" id="cmp-restaurant_meal"></span>
+                                </div>
+                                <span class="field-baseline" id="base-restaurant_meal"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="street_food">Street food / snack (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="street_food" id="street_food" class="input track-field" min="0" step="0.01" placeholder="e.g. 2" data-field="street_food" data-section="food">
+                                    <span class="compare-badge" id="cmp-street_food"></span>
+                                </div>
+                                <span class="field-baseline" id="base-street_food"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="coffee">Coffee / cappuccino (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="coffee" id="coffee" class="input track-field" min="0" step="0.01" placeholder="e.g. 3" data-field="coffee" data-section="food">
+                                    <span class="compare-badge" id="cmp-coffee"></span>
+                                </div>
+                                <span class="field-baseline" id="base-coffee"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="beer">Beer at a bar (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="beer" id="beer" class="input track-field" min="0" step="0.01" placeholder="e.g. 4" data-field="beer" data-section="food">
+                                    <span class="compare-badge" id="cmp-beer"></span>
+                                </div>
+                                <span class="field-baseline" id="base-beer"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="water">Water bottle 1.5L (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="water" id="water" class="input track-field" min="0" step="0.01" placeholder="e.g. 1" data-field="water" data-section="food">
+                                    <span class="compare-badge" id="cmp-water"></span>
+                                </div>
+                                <span class="field-baseline" id="base-water"></span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <button type="submit" class="btn btn-primary btn-full">Share Your Costs</button>
-        </form>
-
-        {% if recent %}
-        <div class="recent-submissions-wide">
-            <h3 class="card-title">Latest Contributions</h3>
-            <div class="recent-list">
-                {% for r in recent %}
-                <div class="recent-item">
-                    <span class="recent-city">{{ r.city }}</span>
-                    <div class="recent-costs">
-                        {% if r.hotel_per_night_usd %}<span>Hotel: ${{ r.hotel_per_night_usd|round|int }}/nt</span>{% endif %}
-                        {% if r.cheap_meal_usd %}<span>Meal: ${{ r.cheap_meal_usd|round(1) }}</span>{% endif %}
-                        {% if r.coffee_usd %}<span>Coffee: ${{ r.coffee_usd|round(1) }}</span>{% endif %}
-                        {% if r.transport_per_day_usd %}<span>Transport: ${{ r.transport_per_day_usd }}/day</span>{% endif %}
-                        {% if r.grab_ride_usd %}<span>Grab: ${{ r.grab_ride_usd|round(1) }}</span>{% endif %}
+                <!-- Transport -->
+                <div class="submit-section" id="sec-transport">
+                    <div class="submit-section-header">
+                        <span class="submit-sec-icon">&#128652;</span>
+                        <h3 class="submit-sec-title">Transport <span class="sec-count" id="cnt-transport"></span></h3>
+                        <button type="button" class="sec-toggle" data-sec="transport">&#8964;</button>
+                    </div>
+                    <div class="submit-section-body" id="body-transport">
+                        <div class="form-row-3">
+                            <div class="form-group">
+                                <label for="bus_ticket">Bus / metro ticket (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="bus_ticket" id="bus_ticket" class="input track-field" min="0" step="0.01" placeholder="e.g. 0.80" data-field="bus_ticket" data-section="transport">
+                                    <span class="compare-badge" id="cmp-bus_ticket"></span>
+                                </div>
+                                <span class="field-baseline" id="base-bus_ticket"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="taxi_start">Taxi flag drop (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="taxi_start" id="taxi_start" class="input track-field" min="0" step="0.01" placeholder="e.g. 1.00" data-field="taxi_start" data-section="transport">
+                                    <span class="compare-badge" id="cmp-taxi_start"></span>
+                                </div>
+                                <span class="field-baseline" id="base-taxi_start"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="taxi_km">Taxi per kilometer (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="taxi_km" id="taxi_km" class="input track-field" min="0" step="0.01" placeholder="e.g. 0.50" data-field="taxi_per_km" data-section="transport">
+                                    <span class="compare-badge" id="cmp-taxi_per_km"></span>
+                                </div>
+                                <span class="field-baseline" id="base-taxi_per_km"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="grab_ride">Grab / Uber ride avg (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="grab_ride" id="grab_ride" class="input track-field" min="0" step="0.01" placeholder="e.g. 4" data-field="grab_ride" data-section="transport">
+                                    <span class="compare-badge" id="cmp-grab_ride"></span>
+                                </div>
+                                <span class="field-baseline" id="base-grab_ride"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="transport_daily">Total daily transport (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="transport_daily" id="transport_daily" class="input track-field" min="0" step="0.01" placeholder="e.g. 8" data-field="transport_per_day" data-section="transport">
+                                    <span class="compare-badge" id="cmp-transport_per_day"></span>
+                                </div>
+                                <span class="field-baseline" id="base-transport_per_day"></span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                {% endfor %}
-            </div>
+
+                <!-- General -->
+                <div class="submit-section" id="sec-general">
+                    <div class="submit-section-header">
+                        <span class="submit-sec-icon">&#127758;</span>
+                        <h3 class="submit-sec-title">Essentials <span class="sec-count" id="cnt-general"></span></h3>
+                        <button type="button" class="sec-toggle" data-sec="general">&#8964;</button>
+                    </div>
+                    <div class="submit-section-body" id="body-general">
+                        <div class="form-row-3">
+                            <div class="form-group">
+                                <label for="sim_card">SIM card / data per week (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="sim_card" id="sim_card" class="input track-field" min="0" step="0.01" placeholder="e.g. 5" data-field="sim_card" data-section="general">
+                                    <span class="compare-badge" id="cmp-sim_card"></span>
+                                </div>
+                                <span class="field-baseline" id="base-sim_card"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="laundry">Laundry per load (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="laundry" id="laundry" class="input track-field" min="0" step="0.01" placeholder="e.g. 3" data-field="laundry" data-section="general">
+                                    <span class="compare-badge" id="cmp-laundry"></span>
+                                </div>
+                                <span class="field-baseline" id="base-laundry"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="attraction">Attraction entry avg (USD)</label>
+                                <div class="input-compare-wrap">
+                                    <input type="number" name="attraction" id="attraction" class="input track-field" min="0" step="0.01" placeholder="e.g. 10" data-field="attraction" data-section="general">
+                                    <span class="compare-badge" id="cmp-attraction"></span>
+                                </div>
+                                <span class="field-baseline" id="base-attraction"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full submit-btn" id="submitBtn">
+                    <span id="submitBtnText">Share My Prices</span>
+                </button>
+                <p class="submit-note">All prices in USD. Fill in only what you know — partial submissions are just as welcome.</p>
+            </form>
         </div>
-        {% endif %}
+
+        <!-- ── Right: Sidebar ── -->
+        <div class="submit-sidebar-col">
+
+            <!-- Live Comparison Panel -->
+            <div class="live-compare-panel" id="livePanel" style="display:none">
+                <div class="live-panel-header">
+                    <span class="live-dot"></span>
+                    <h3 class="live-panel-title">Live Comparison</h3>
+                    <span class="live-city-name" id="liveCityName"></span>
+                </div>
+                <p class="live-panel-sub">How your prices compare to our database</p>
+                <div class="live-compare-rows" id="liveRows">
+                    <!-- populated by JS -->
+                </div>
+            </div>
+
+            <!-- No city selected state -->
+            <div class="no-city-panel" id="noCityPanel">
+                <div class="no-city-icon">&#127759;</div>
+                <p class="no-city-text">Select a city above to see a live comparison as you type</p>
+            </div>
+
+            <!-- Community Stats -->
+            <div class="community-stats-card">
+                <h3 class="card-title">&#128202; Community Stats</h3>
+                <div class="community-total">
+                    <span class="community-num">{{ total_submissions }}</span>
+                    <span class="community-label">total price reports</span>
+                </div>
+                <div class="top-cities-list">
+                    <p class="top-cities-label">Most reported cities</p>
+                    {% for tc in top_cities %}
+                    <div class="top-city-row">
+                        <span class="top-city-name">{{ tc.city }}</span>
+                        <div class="top-city-bar-wrap">
+                            <div class="top-city-bar" style="width:{{ (tc.cnt / top_cities[0].cnt * 100)|round|int }}%"></div>
+                        </div>
+                        <span class="top-city-count">{{ tc.cnt }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Recent Submissions -->
+            {% if recent %}
+            <div class="recent-card">
+                <h3 class="card-title">&#128337; Latest Reports</h3>
+                <div class="recent-feed">
+                    {% for r in recent %}
+                    <div class="recent-feed-item">
+                        <div class="recent-feed-header">
+                            <span class="recent-feed-city">{{ r.city }}</span>
+                            {% if r.trip_style %}
+                            <span class="recent-style-tag style-{{ r.trip_style }}">
+                                {% if r.trip_style == 'budget' %}&#127987; Budget
+                                {% elif r.trip_style == 'midrange' %}&#9996; Mid-range
+                                {% elif r.trip_style == 'comfort' %}&#10024; Comfort
+                                {% elif r.trip_style == 'luxury' %}&#128142; Luxury
+                                {% else %}{{ r.trip_style }}{% endif %}
+                            </span>
+                            {% endif %}
+                        </div>
+                        {% if r.trip_month %}<div class="recent-feed-month">{{ r.trip_month }}</div>{% endif %}
+                        <div class="recent-feed-prices">
+                            {% if r.hotel_per_night_usd %}<span class="rfp">&#127968; ${{ r.hotel_per_night_usd|round|int }}/nt</span>{% endif %}
+                            {% if r.cheap_meal_usd %}<span class="rfp">&#127859; ${{ '%.2f'|format(r.cheap_meal_usd) }}</span>{% endif %}
+                            {% if r.coffee_usd %}<span class="rfp">&#9749; ${{ '%.2f'|format(r.coffee_usd) }}</span>{% endif %}
+                            {% if r.beer_usd %}<span class="rfp">&#127866; ${{ '%.2f'|format(r.beer_usd) }}</span>{% endif %}
+                            {% if r.bus_ticket_usd %}<span class="rfp">&#128652; ${{ '%.2f'|format(r.bus_ticket_usd) }}</span>{% endif %}
+                            {% if r.grab_ride_usd %}<span class="rfp">&#128663; ${{ '%.2f'|format(r.grab_ride_usd) }}</span>{% endif %}
+                            {% if r.sim_card_week_usd %}<span class="rfp">&#128242; ${{ r.sim_card_week_usd|round|int }}/wk</span>{% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
     </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ── Submit page: live comparison + progress ── */
+
+const FIELD_MAP = {
+    hotel:            'hotel',
+    hostel:           'hostel',
+    airbnb:           'airbnb',
+    cheap_meal:       'cheap_meal',
+    restaurant_meal:  'restaurant_meal',
+    street_food:      'street_food',
+    coffee:           'coffee',
+    beer:             'beer',
+    water:            'water_bottle',
+    bus_ticket:       'bus_ticket',
+    taxi_start:       'taxi_start',
+    taxi_km:          'taxi_per_km',
+    grab_ride:        'grab_ride',
+    transport_daily:  'transport_per_day',
+    sim_card:         'sim_card',
+    laundry:          'laundry',
+    attraction:       'attraction',
+};
+
+const SECTION_FIELDS = {
+    accom:     ['hotel', 'hostel', 'airbnb'],
+    food:      ['cheap_meal', 'restaurant_meal', 'street_food', 'coffee', 'beer', 'water'],
+    transport: ['bus_ticket', 'taxi_start', 'taxi_km', 'grab_ride', 'transport_daily'],
+    general:   ['sim_card', 'laundry', 'attraction'],
+};
+
+const SECTION_MAX = { accom: 3, food: 6, transport: 5, general: 3 };
+
+let baseline = null;
+
+function updateProgress() {
+    const inputs = document.querySelectorAll('.track-field');
+    let filled = 0;
+    inputs.forEach(i => { if (i.value.trim() !== '') filled++; });
+    const pct = Math.round((filled / 17) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressCount').textContent = filled + ' / 17';
+
+    Object.keys(SECTION_FIELDS).forEach(sec => {
+        const ids = SECTION_FIELDS[sec];
+        const cnt = ids.filter(id => {
+            const el = document.getElementById(id);
+            return el && el.value.trim() !== '';
+        }).length;
+        const dot = document.getElementById('dot-' + sec);
+        const cntEl = document.getElementById('cnt-' + sec);
+        if (dot) dot.textContent = cnt + '/' + SECTION_MAX[sec];
+        if (cntEl) {
+            cntEl.textContent = cnt > 0 ? cnt + ' filled' : '';
+            cntEl.style.display = cnt > 0 ? '' : 'none';
+        }
+    });
+}
+
+function pctDiff(entered, ref) {
+    if (!ref || ref === 0) return null;
+    return Math.round(((entered - ref) / ref) * 100);
+}
+
+function showCompare(fieldKey, enteredVal) {
+    if (!baseline) return;
+    const dbVal = baseline.database[fieldKey] || (baseline.community && baseline.community[fieldKey]);
+    const badge = document.getElementById('cmp-' + fieldKey);
+    const baseEl = document.getElementById('base-' + fieldKey);
+
+    if (dbVal && baseEl) {
+        baseEl.textContent = 'Our avg: $' + (dbVal % 1 === 0 ? dbVal : dbVal.toFixed(2));
+    }
+
+    if (!badge || !enteredVal || !dbVal) return;
+    const diff = pctDiff(parseFloat(enteredVal), dbVal);
+    if (diff === null) return;
+
+    if (Math.abs(diff) < 5) {
+        badge.textContent = '≈ avg';
+        badge.className = 'compare-badge badge-equal';
+    } else if (diff < 0) {
+        badge.textContent = diff + '% cheaper';
+        badge.className = 'compare-badge badge-cheaper';
+    } else {
+        badge.textContent = '+' + diff + '% pricier';
+        badge.className = 'compare-badge badge-pricier';
+    }
+}
+
+function clearCompare(fieldKey) {
+    const badge = document.getElementById('cmp-' + fieldKey);
+    if (badge) { badge.textContent = ''; badge.className = 'compare-badge'; }
+}
+
+function buildLivePanel() {
+    if (!baseline) return;
+    const panel = document.getElementById('livePanel');
+    const rows = document.getElementById('liveRows');
+    document.getElementById('noCityPanel').style.display = 'none';
+    panel.style.display = '';
+    document.getElementById('liveCityName').textContent = baseline.city;
+
+    const dbPrices = baseline.database;
+    const comPrices = baseline.community || {};
+
+    const rowDefs = [
+        { label: '&#127968; Hotel/night', key: 'hotel' },
+        { label: '&#128716; Hostel dorm', key: 'hostel' },
+        { label: '&#127968; Airbnb', key: 'airbnb' },
+        { label: '&#127859; Cheap meal', key: 'cheap_meal' },
+        { label: '&#9749; Coffee', key: 'coffee' },
+        { label: '&#127866; Beer', key: 'beer' },
+        { label: '&#128652; Bus ticket', key: 'bus_ticket' },
+        { label: '&#128663; Taxi start', key: 'taxi_start' },
+    ];
+
+    rows.innerHTML = rowDefs.map(rd => {
+        const db = dbPrices[rd.key];
+        const com = comPrices[rd.key];
+        const dbStr = db ? '$' + (db % 1 === 0 ? db : db.toFixed(2)) : '—';
+        const comStr = com ? '$' + com.toFixed(2) : '—';
+        return `<div class="live-row">
+            <span class="live-row-label">${rd.label}</span>
+            <span class="live-row-db" title="Database baseline">${dbStr}</span>
+            <span class="live-row-com" title="Community avg (${comPrices.submissions || 0} reports)">${comStr}</span>
+        </div>`;
+    }).join('');
+
+    const header = `<div class="live-row live-row-head">
+        <span class="live-row-label"></span>
+        <span class="live-row-db">Baseline</span>
+        <span class="live-row-com">Community</span>
+    </div>`;
+    rows.innerHTML = header + rows.innerHTML;
+}
+
+async function loadBaseline(city) {
+    try {
+        const res = await fetch('/api/city-baseline/' + encodeURIComponent(city));
+        baseline = await res.json();
+        buildLivePanel();
+        // Show existing baselines in field hints
+        document.querySelectorAll('.track-field').forEach(input => {
+            const fieldKey = input.dataset.field;
+            if (fieldKey) {
+                const dbVal = baseline.database[fieldKey];
+                const baseEl = document.getElementById('base-' + fieldKey);
+                if (dbVal && baseEl) {
+                    baseEl.textContent = 'Our avg: $' + (dbVal % 1 === 0 ? dbVal : dbVal.toFixed(2));
+                }
+            }
+        });
+    } catch(e) { console.warn('Baseline load failed', e); }
+}
+
+// Section toggles
+document.querySelectorAll('.sec-toggle').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const sec = this.dataset.sec;
+        const body = document.getElementById('body-' + sec);
+        if (!body) return;
+        const hidden = body.style.display === 'none';
+        body.style.display = hidden ? '' : 'none';
+        this.textContent = hidden ? '⌃' : '⌄';
+    });
+});
+
+// City change
+document.getElementById('city').addEventListener('change', function() {
+    if (this.value) loadBaseline(this.value);
+});
+
+// Field input tracking
+document.querySelectorAll('.track-field').forEach(input => {
+    input.addEventListener('input', function() {
+        updateProgress();
+        const fieldKey = this.dataset.field;
+        if (this.value.trim()) {
+            showCompare(fieldKey, this.value);
+        } else {
+            clearCompare(fieldKey);
+        }
+    });
+});
+
+updateProgress();
+</script>
 {% endblock %}
